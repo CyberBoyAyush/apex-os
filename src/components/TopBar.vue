@@ -16,7 +16,8 @@
 			<!-- SideBar Button Start -->
 
 			<!-- Account Dropmenu Start -->
-			<b-dropdown animation="fade1"
+			<b-dropdown ref="accountDrop"
+				animation="fade1"
 				aria-role="list"
 				class="navbar-item is-glass"
 				:close-on-click="true"
@@ -34,7 +35,7 @@
 				</template>
 
 				<b-dropdown-item :focusable="false" aria-role="menu-item" class="p-0" custom>
-					<AccountPanel />
+					<AccountPanel @close="closeMenu($refs.accountDrop)" />
 				</b-dropdown-item>
 			</b-dropdown>
 			<!-- Account Dropmenu End -->
@@ -67,7 +68,7 @@
 							{{ $t("Settings") }}
 						</h2>
 						<!-- below 1024px the menu is a window over the page, and nothing else says how to leave it (CasaOS#420) -->
-						<button :aria-label="$t('Close')" class="close-button _settings-close" type="button" @click="$refs.settingsDrop.toggle()">
+						<button :aria-label="$t('Close')" class="close-button _settings-close" type="button" @click="closeMenu($refs.settingsDrop)">
 							<b-icon icon="close-outline" pack="casa" />
 						</button>
 						<!-- the search (CasaOS#269): the rows of every category whose label holds the words; "/" opens it -->
@@ -1532,6 +1533,11 @@ export default {
 	},
 
 	methods: {
+		// by its Close button: the button goes with the menu, so the focus goes back to what opened it
+		closeMenu(menu) {
+			menu.toggle()
+			menu.$refs.trigger.focus()
+		},
 		// the box's settings, versions and probes: the owner's, once
 		loadBox() {
 			if (this.boxLoaded) {
@@ -2896,6 +2902,34 @@ export default {
 		display: flex;
 		margin-left: auto;
 		margin-right: 0.5rem;
+	}
+
+	// in the corner, where Settings has its own: the head wraps on a phone and would carry it along
+	.account-panel .modal-card-head {
+		position: relative;
+		padding-right: 4rem;
+
+		> ._settings-close.close-button {
+			display: flex;
+			position: absolute;
+			top: 0.75rem;
+			right: 0.75rem;
+			width: 2.75rem;
+			height: 2.75rem;
+		}
+	}
+
+	// a long choice (ru_RU) squeezed the row's label under its select: the control goes to its own line (CasaOS#420)
+	._settings-card ._box {
+		flex-wrap: wrap;
+
+		> ._is-normal {
+			flex-basis: 8rem;
+		}
+
+		> :last-child {
+			margin-left: auto;
+		}
 	}
 
 	._settings-search {
