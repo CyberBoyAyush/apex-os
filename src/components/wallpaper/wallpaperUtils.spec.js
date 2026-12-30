@@ -27,7 +27,7 @@ describe('normalizeWallpaperPath', () => {
 	})
 
 	it('falls back to the first built-in one when nothing is saved', () => {
-		expect(normalizeWallpaperPath('')).toBe('/img/wallpaper/wallpaper01.jpg')
+		expect(normalizeWallpaperPath('')).toBe('/img/wallpaper/silk.jpg')
 	})
 
 	it('knows an old name as a built-in wallpaper', () => {

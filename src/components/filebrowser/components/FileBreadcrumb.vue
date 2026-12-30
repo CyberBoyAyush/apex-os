@@ -103,7 +103,14 @@ export default {
 		this.pathCollection = this.buildPathArray(this.$store.state.currentPath)
 	},
 	mounted() {
-
+		if (typeof ResizeObserver !== 'undefined') {
+			this.observer = new ResizeObserver(() => this.onResize())
+			this.observer.observe(this.$el.parentElement)
+		}
+	},
+	beforeUnmount() {
+		this.observer?.disconnect()
+		clearTimeout(this.copiedTimer)
 	},
 	methods: {
 		open(item) {
@@ -144,10 +151,16 @@ export default {
 			return index == this.pathCollection.length - 1
 		},
 		onResize() {
-			const shadowBread = document.getElementById('shadowBread')
-			const containerWidth = document.getElementById('bread-container').clientWidth
 			this.$nextTick(() => {
+				const shadowBread = this.$el?.querySelector?.('#shadowBread')
+				if (!shadowBread?.parentElement)
+					return
+				const containerWidth = shadowBread.parentElement.clientWidth - 80
 				this.hideItems = []
+				this.activeHide = null
+				this.pathCollection.forEach((item) => {
+					item.show = true
+				})
 				const shadowBreadWidth = shadowBread.clientWidth
 				if (shadowBreadWidth > containerWidth) {
 					const shadowBreadList = shadowBread.getElementsByTagName('li')

@@ -33,12 +33,12 @@ describe('the tile of a virtual machine', () => {
 		getVirtualMachine.mockRejectedValue(new Error('not read'))
 	})
 
-	it('says its state under its name on the beta dashboard only', () => {
+	it('says its state under its name on both dashboards', () => {
 		const compact = tile({ title: 'Debian', state: 'running' }, { compact: true })
 
 		expect(compact.find('.vm-tile').classes()).toContain('is-compact')
 		expect(compact.find('.app-state').text()).toBe('Running')
-		expect(tile({ title: 'Debian', state: 'running' }).find('.app-state').exists()).toBe(false)
+		expect(tile({ title: 'Debian', state: 'running' }).find('.app-state').text()).toBe('Running')
 	})
 
 	// (1) named like the VM, a VM and not an app
@@ -48,19 +48,16 @@ describe('the tile of a virtual machine', () => {
 		expect(wrapper.find('.vm-tile-name').text()).toBe('Debian')
 		expect(wrapper.find('.vm-tile-chip').text()).toBe('VM')
 		expect(wrapper.find('.system-marker').exists()).toBe(false)
-		expect(wrapper.find('.vm-tile-screen svg').exists()).toBe(true)
+		expect(wrapper.vm.osImage).toBe('/img/app/fluent/phone-laptop.svg')
 	})
 
 	it('shows the mark of the system the VM runs, in its colour, in place of the screen', () => {
 		const wrapper = tile({ os: 'debian' })
 
-		const mark = wrapper.find('.vm-tile-screen .vm-tile-os')
-		expect(mark.classes()).toContain('mdi-debian')
-		// the brand colour mixed toward the theme's text (the test DOM drops color-mix, so read what is bound)
-		expect(wrapper.vm.osColor).toBe('color-mix(in srgb, #a81d33 70%, var(--casa-text))')
-		expect(wrapper.find('.vm-tile-screen svg').exists()).toBe(false)
+		expect(wrapper.vm.osImage).toBe('/img/app/debian.svg')
+		expect(wrapper.find('.vm-tile-screen img').exists()).toBe(true)
 		expect(wrapper.find('.vm-tile-chip').text()).toBe('VM')
-		expect(wrapper.find('.vm-tile-dot').exists()).toBe(true)
+		expect(wrapper.find('.vm-tile-dot').exists()).toBe(false)
 	})
 
 	it('takes the theme\'s colour for a system with none of its own', () => {
@@ -74,20 +71,13 @@ describe('the tile of a virtual machine', () => {
 		const wrapper = tile({ os })
 
 		expect(wrapper.find('.vm-tile-os').exists()).toBe(false)
-		expect(wrapper.find('.vm-tile-screen svg').exists()).toBe(true)
+		expect(wrapper.vm.osImage).toBe('/img/app/fluent/phone-laptop.svg')
 	})
 
-	it.each([
-		['running', 'running'],
-		['paused', 'paused'],
-		['shut-off', 'stopped'],
-		['crashed', 'other'],
-		['shutting-down', 'other'],
-		['something-new', 'other'],
-	])('shows the state %s as its dot', (vmState, dot) => {
+	it.each(['running', 'paused', 'shut-off', 'crashed', 'shutting-down', 'something-new'])('shows the state %s in words', (vmState) => {
 		const wrapper = tile({ state: vmState })
 
-		expect(wrapper.find('.vm-tile-dot').classes()).toContain(`vm-dot-${dot}`)
+		expect(wrapper.find('.app-state').text()).toBeTruthy()
 	})
 
 	// (2) the console straight away where there is one
@@ -141,7 +131,7 @@ describe('the tile of a virtual machine', () => {
 		const wrapper = tile({ title: HOSTILE })
 
 		expect(wrapper.find('.vm-tile-name').text()).toBe(HOSTILE)
-		expect(wrapper.find('img').exists()).toBe(false)
+		expect(wrapper.find('.vm-tile-name img, [onerror]').exists()).toBe(false)
 		expect(wrapper.find('button').attributes('aria-label')).toBe(`Console of ${HOSTILE}`)
 		expect(window.pwned).toBeUndefined()
 	})

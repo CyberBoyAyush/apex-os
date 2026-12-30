@@ -9,12 +9,12 @@
  * Copyright (c) 2023 by IceWhale, All Rights Reserved.
 -->
 <template>
-	<div v-if="isMobile"
-		id="sidebar-btn"
-		class="is-flex is-align-items-center mr-3"
+	<button v-if="isMobile" id="sidebar-btn" type="button"
+		:aria-label="$t('Location')"
+		class="file-control"
 		@click="handleShowSideBar">
 		<b-icon class="picon" icon="menu"></b-icon>
-	</div>
+	</button>
 </template>
 
 <script>

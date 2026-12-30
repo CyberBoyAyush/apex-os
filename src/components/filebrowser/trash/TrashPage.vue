@@ -1,68 +1,71 @@
 <template>
-	<div class="content is-flex-grow-1 is-flex is-flex-direction-column">
+	<div class="content is-flex-grow-1 files-section-page">
 		<!-- Header Start -->
 		<header class="modal-card-head">
 			<sidebar-menu-button></sidebar-menu-button>
 			<div class="is-flex-grow-1 is-flex breadcrumb-container">
 				<h3 class="title is-header mb-0">{{ $t('Trash') }}</h3>
 			</div>
-			<b-button :disabled="items.length === 0" class="mr-2" icon-left="delete-forever-outline" rounded
+			<b-button v-if="items.length" :aria-label="$t('Empty the trash')" :title="$t('Empty the trash')" icon-left="delete-forever-outline" rounded
 				size="is-small" type="is-danger" @click="confirmEmpty">{{ $t('Empty the trash') }}</b-button>
-			<b-icon class="close-button" icon="close-outline" pack="casa" @click="$emit('close')" />
+			<button type="button" class="file-control" :aria-label="$t('Close')" @click="$emit('close')"><X :size="20" /></button>
 		</header>
 		<!-- Header End -->
 
 		<div class="trash-body scrollbars-light px-4 py-3">
-			<p class="is-size-7 has-text-grey mb-3">
-				{{ $t('{size} in the trash. Items are deleted for good after {days} days.', { size: renderSize(size), days }) }}
-			</p>
-
 			<b-message v-if="error" size="is-small" type="is-danger">{{ error }}</b-message>
+			<div v-else-if="!isLoading && !items.length" class="files-placeholder">
+				<Trash2 :size="46" :stroke-width="1.5" aria-hidden="true" />
+				<h4>{{ $t('The trash is empty.') }}</h4>
+				<p>{{ retention }}</p>
+			</div>
+			<template v-else>
+				<p v-if="items.length" class="is-size-7 mb-3">{{ retention }}</p>
+				<b-table :data="items" :loading="isLoading" class="is-size-7" scrollable>
+					<b-table-column v-slot="{ row }" :label="$t('Name')" field="path">
+						<span class="is-flex is-align-items-center">
+							<b-icon :icon="row.is_dir ? 'folder-outline' : 'file-outline'" class="mr-1" size="is-small"></b-icon>
+							<span class="trash-name">{{ baseName(row.path) }}</span>
+						</span>
+					</b-table-column>
 
-			<b-table v-else :data="items" :loading="isLoading" :mobile-cards="false" class="is-size-7" scrollable>
-				<b-table-column v-slot="{ row }" :label="$t('Name')" field="path">
-					<span class="is-flex is-align-items-center">
-						<b-icon :icon="row.is_dir ? 'folder-outline' : 'file-outline'" class="mr-1" size="is-small"></b-icon>
-						<span class="trash-name">{{ baseName(row.path) }}</span>
-					</span>
-				</b-table-column>
+					<b-table-column v-slot="{ row }" :label="$t('Deleted from')" field="path">
+						<span class="trash-name">{{ folderOf(row.path) }}</span>
+					</b-table-column>
 
-				<b-table-column v-slot="{ row }" :label="$t('Deleted from')" field="path">
-					<span class="trash-name">{{ folderOf(row.path) }}</span>
-				</b-table-column>
+					<b-table-column v-slot="{ row }" :label="$t('Deleted on')" field="deleted_at">
+						{{ deletedOn(row) }}
+					</b-table-column>
 
-				<b-table-column v-slot="{ row }" :label="$t('Deleted on')" field="deleted_at">
-					{{ deletedOn(row) }}
-				</b-table-column>
+					<b-table-column v-slot="{ row }" :label="$t('Size')" field="size" numeric>
+						{{ renderSize(row.size) }}
+					</b-table-column>
 
-				<b-table-column v-slot="{ row }" :label="$t('Size')" field="size" numeric>
-					{{ renderSize(row.size) }}
-				</b-table-column>
+					<b-table-column v-slot="{ row }" field="actions">
+						<div class="buttons is-flex-wrap-nowrap is-justify-content-flex-end">
+							<b-button :loading="busy === row" rounded size="is-small" @click="restore(row)">{{ $t('Restore') }}</b-button>
+							<b-button :disabled="busy === row" :title="$t('Delete permanently')" :aria-label="$t('Delete permanently')" icon-left="delete-forever-outline"
+								rounded size="is-small" type="is-danger" @click="confirmDelete(row)"></b-button>
+						</div>
+					</b-table-column>
 
-				<b-table-column v-slot="{ row }" field="actions">
-					<div class="buttons is-flex-wrap-nowrap is-justify-content-flex-end">
-						<b-button :loading="busy === row" rounded size="is-small" @click="restore(row)">{{ $t('Restore') }}</b-button>
-						<b-button :disabled="busy === row" :title="$t('Delete permanently')" icon-left="delete-forever-outline"
-							rounded size="is-small" type="is-danger" @click="confirmDelete(row)"></b-button>
-					</div>
-				</b-table-column>
-
-				<template #empty>
-					<p class="has-text-centered has-text-grey py-6">{{ $t('The trash is empty.') }}</p>
-				</template>
-			</b-table>
+				</b-table>
+			</template>
 		</div>
 	</div>
 </template>
 
 <script>
 import escape from 'lodash/escape'
+import { Trash2, X } from 'lucide-vue-next'
 import { defineAsyncComponent } from 'vue'
 import { renderSize } from '@/mixins/file_utils'
 
 export default {
 	name: 'trash-page',
 	components: {
+		Trash2,
+		X,
 		SidebarMenuButton: defineAsyncComponent(() => import('../components/SidebarMenuButton.vue')),
 	},
 	data() {
@@ -74,6 +77,11 @@ export default {
 			error: '',
 			busy: null,
 		}
+	},
+	computed: {
+		retention() {
+			return this.$t('{size} in the trash. Items are deleted for good after {days} days.', { size: renderSize(this.size), days: this.days })
+		},
 	},
 	mounted() {
 		this.load()

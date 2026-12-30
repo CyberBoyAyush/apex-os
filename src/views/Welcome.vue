@@ -14,12 +14,11 @@
 			<div v-if="step == 1" class="has-text-centered">
 				<div v-animate-css="s1Ani" class=" is-flex is-justify-content-center">
 					<!-- The dark tile keeps the lime mark legible in both themes. -->
-					<b-image :src="$asset('/img/logo/casa-dark.svg')" alt="ReCasaOS" class="is-128x128 mb-4 logo-on-light"></b-image>
-					<b-image :src="$asset('/img/logo/casa-light.svg')" alt="ReCasaOS" class="is-128x128 mb-4 logo-on-dark"></b-image>
+					<b-image src="/apex.svg" alt="Apex OS" class="is-128x128 mb-4"></b-image>
 				</div>
 
 				<h2 v-animate-css="s2Ani" class="title is-2 mb-5 has-text-centered __attached_title">{{
-					$t('Welcome to CasaOS')
+					$t('Welcome to CasaOS').replace(/(?:Re)?CasaOS/, 'Apex OS')
 				}}</h2>
 				<!-- the core creates the first account only on the machine ([app] FirstAdmin = local) -->
 				<h2 v-if="$store.state.firstAdmin === 'local'" v-animate-css="s3Ani" class="subtitle has-text-centered __attached_sub_title">{{

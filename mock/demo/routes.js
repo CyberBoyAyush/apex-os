@@ -90,7 +90,7 @@ function storeInfo([id, title, category, tagline]) {
 		tagline: { en_us: tagline },
 		description: { en_us: `${tagline}. This is the public demo: the app is not installed from here.` },
 		category,
-		icon: '',
+		icon: `/img/demo/${id}.png`,
 		thumbnail: '',
 		screenshot_link: [],
 		author: 'ReCasaOS',
@@ -131,6 +131,7 @@ export function newDemoRoutes() {
 }
 
 const GETS = {
+	'/v2/virt_management/host/usb': () => core([]),
 	'/v1/sys/os': () => core({ id: 'debian', version_id: '12', codename: 'bookworm', pretty_name: 'Debian GNU/Linux 12 (bookworm)', arch: 'amd64', known: true, support: { state: 'supported', ends: '2028-06-30', precision: 'day', source: 'table' }, next: null }),
 	// the module cards of the home: the stub's hostile test cards (one refused, one answering 401) left out
 	'/v1/sys/modules/cards': () => core({

@@ -1,5 +1,5 @@
 <template>
-	<div class="content is-flex-grow-1">
+	<div class="content is-flex-grow-1 files-section-page shared-folders">
 		<!-- Header Start -->
 		<header class="modal-card-head">
 			<!-- SideBar Button Start -->
@@ -12,29 +12,17 @@
 			<!-- The accounts had no door of their own anywhere in the dashboard: the
 				only way in was a link inside the dialog that assigns one, which is no
 				use to somebody who has not made one yet. -->
-			<b-button class="mr-2" icon-left="account-multiple-outline" rounded size="is-small"
+			<b-button :aria-label="$t('Manage accounts')" :title="$t('Manage accounts')" icon-left="account-multiple-outline" rounded size="is-small"
 				@click="manageUsers">{{ $t('Manage accounts') }}</b-button>
-			<b-icon class="close-button" icon="close-outline" pack="casa" @click="$emit('close');" />
+			<button type="button" class="file-control" :aria-label="$t('Close')" @click="$emit('close')"><X :size="20" /></button>
 		</header>
 		<!-- Header End -->
 
 		<share-list-view :is-loading="isLoading" :list-data="list" @change-access="changeAccess">
-			<div>
-				<div class="buttons is-justify-content-center">
-					<b-image :src="$asset('/img/share/share-empty.svg')"
-						class="is-160x160"></b-image>
-				</div>
-				{{
-					$t(
-						"Follow the guide to start sharing your files on the local network.",
-					)
-				}}
-				<div class="buttons is-justify-content-center pt-3">
-					<b-button rounded type="is-primary" @click="selectShare">{{
-						$t("Start")
-					}}
-					</b-button>
-				</div>
+			<div class="files-placeholder">
+				<FolderArt :item="{ type: 'shared', name: '' }" />
+				<h4>{{ $t('Start sharing your files on the local network.') }}</h4>
+				<b-button type="is-primary" @click="selectShare">{{ $t("Start") }}<ArrowRight class="ml-2" :size="16" /></b-button>
 			</div>
 		</share-list-view>
 		<b-loading v-model="isLoading" :is-full-page="false"></b-loading>
@@ -42,8 +30,10 @@
 </template>
 
 <script>
+import { ArrowRight, X } from 'lucide-vue-next'
 import { defineAsyncComponent } from 'vue'
 import events from '@/events/events'
+import FolderArt from '../components/FolderArt.vue'
 import SambaUsersModal from './SambaUsersModal.vue'
 import ShareAccessModal from './ShareAccessModal.vue'
 import ShareListView from './ShareListView.vue'
@@ -58,7 +48,10 @@ export default {
 	},
 
 	components: {
+		ArrowRight,
+		FolderArt,
 		ShareListView,
+		X,
 		SidebarMenuButton: defineAsyncComponent(() => import('../components/SidebarMenuButton.vue')),
 	},
 

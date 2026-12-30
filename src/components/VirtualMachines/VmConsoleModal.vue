@@ -1,7 +1,6 @@
 <template>
 	<div ref="root" class="vm-console">
 		<header class="vm-console-bar is-flex is-align-items-center">
-			<span :class="`vm-dot vm-dot-${dot}`"></span>
 			<h3 class="title is-6 mb-0 mr-4 one-line">{{ vm.title }}</h3>
 			<span class="is-size-7 has-text-grey-light mr-auto">{{ statusText }}</span>
 
@@ -67,7 +66,7 @@ import escape from 'lodash/escape'
 import { markRaw } from 'vue'
 import { DEMO, NOT_IN_DEMO } from '@/demo.js'
 import vmApi from './api'
-import { allowedActions, isState, KEYSYM as KEY, keysForText, stateDot, stateLabel } from './vms'
+import { allowedActions, isState, KEYSYM as KEY, keysForText, stateLabel } from './vms'
 
 // between two typed keys; 4 KB of text takes about a minute
 const TYPE_DELAY_MS = 15
@@ -98,9 +97,6 @@ export default {
 		}
 	},
 	computed: {
-		dot() {
-			return stateDot(this.state)
-		},
 		canStart() {
 			return allowedActions(this.state).start
 		},
@@ -324,24 +320,6 @@ export default {
 .power-btn {
 	width: 5rem;
 	height: 5rem;
-}
-
-.vm-dot {
-	display: inline-block;
-	flex-shrink: 0;
-	width: 0.6rem;
-	height: 0.6rem;
-	border-radius: 50%;
-	margin-right: 0.5rem;
-	background: #9aa4ae;
-
-	&.vm-dot-start {
-		background: #3dd26b;
-	}
-
-	&.vm-dot-busy {
-		background: #f5a623;
-	}
 }
 </style>
 

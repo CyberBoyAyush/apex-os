@@ -47,10 +47,13 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-// the columns' own margins would push the fields out of line with the rest
-.resources {
-	margin-left: -0.75rem;
-	margin-right: -0.75rem;
+.columns.is-mobile.resources {
+	margin-inline: 0;
+	gap: 1rem;
+	.column {
+		min-width: 0;
+		padding-inline: 0;
+	}
 }
 
 // on a phone, one under the other: side by side the second is cut

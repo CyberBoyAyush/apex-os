@@ -2,20 +2,18 @@
 	<div class="modal-card vm-page touch-targets">
 		<!-- the terminal panel's header: title, add, close -->
 		<header class="modal-card-head has-tile">
-			<span class="_tile" aria-hidden="true"><b-icon icon="monitor" /></span>
-			<div class="is-flex is-align-items-center is-flex-grow-1">
-				<h3 class="title is-header mb-0 mr-2">{{ $t('Virtual Machines') }}</h3>
-				<b-icon v-if="available && canWrite" class="close-button" icon="plus-outline" pack="casa"
-					:title="$t('New virtual machine')" @click="create" />
-				<b-icon v-if="available && canWrite" class="close-button ml-2" icon="cog-outline"
-					:title="$t('Virtual machine settings')" @click="openSettings" />
-			</div>
+			<span class="_tile" aria-hidden="true"><Monitor :size="21" /></span>
+			<h3 class="title is-header mb-0 mr-auto">{{ $t('Virtual Machines') }}</h3>
 			<span v-if="available" class="_chip" :class="[host.kvm ? 'is-ok' : 'is-warn']">
 				QEMU / KVM {{ host.kvm ? $t('active') : $t('not available') }}
 			</span>
+			<button v-if="available && canWrite" class="close-button" type="button"
+				:aria-label="$t('New virtual machine')" :title="$t('New virtual machine')" @click="create"><Plus :size="20" /></button>
+			<button v-if="available && canWrite" class="close-button" type="button"
+				:aria-label="$t('Virtual machine settings')" :title="$t('Virtual machine settings')" @click="openSettings"><Settings :size="19" /></button>
 			<NewTabButton :params="{ vm: selectedId }" page="vms" />
-			<button :aria-label="$t('Close')" class="close-button ml-2" type="button" @click="$emit('close')">
-				<b-icon icon="close-outline" pack="casa" />
+			<button :aria-label="$t('Close')" class="close-button" type="button" @click="$emit('close')">
+				<X :size="21" />
 			</button>
 		</header>
 
@@ -50,12 +48,13 @@
 				<p v-if="host.kvm === false" class="is-size-7 vm-warning mb-3">
 					{{ $t('KVM is not available: virtual machines run without hardware acceleration and will be slow.') }}
 				</p>
-				<div class="vm-split">
+				<div class="vm-split" :class="{ 'has-detail': canWrite }">
 					<!-- master: every VM, in the user's order -->
-					<draggable v-model="vms" :animation="200" class="vm-list" ghost-class="ghost" item-key="id" tag="div"
+					<draggable v-model="vms" :animation="200" :delay="250" :delay-on-touch-only="true" class="vm-list" ghost-class="ghost" item-key="id" tag="div"
 						@end="saveOrder">
 						<template #item="{ element: vm }">
 							<div :class="{ 'is-selected': selected && vm.id === selected.id }" class="vm-item" role="button"
+								tabindex="0" :aria-pressed="selected?.id === vm.id" @keydown.enter.prevent="selectedId = vm.id" @keydown.space.prevent="selectedId = vm.id"
 								@click="selectedId = vm.id">
 								<os-icon :os="vm.os" />
 								<div class="vm-item-text">
@@ -70,7 +69,6 @@
 									</p>
 								</div>
 								<b-loading :active="!!busy[vm.id] || vm.state === 'creating'" :can-cancel="false" :is-full-page="false" />
-								<span :class="`vm-dot vm-dot-${stateDot(vm.state)}`"></span>
 							</div>
 						</template>
 					</draggable>
@@ -80,7 +78,7 @@
 						<!-- the detail is where a VM is changed, started and opened: an account that only reads the "vm" module has the list -->
 						<vm-detail v-if="selected && canWrite" :key="selected.id" :busy="!!busy[selected.id] || selected.state === 'creating'"
 							:host="host" :images="images" :touch="touch" :vm="selected" @action="onAction" @images-changed="loadImages"
-							@updated="settle" />
+							@copy="copyAddress" @updated="settle" />
 					</div>
 				</div>
 			</template>
@@ -91,6 +89,7 @@
 <script>
 import copy from 'clipboard-copy'
 import escape from 'lodash/escape'
+import { Monitor, Plus, Settings, X } from 'lucide-vue-next'
 import draggable from 'vuedraggable'
 import NewTabButton from '@/components/basicComponents/NewTabButton.vue'
 import vmApi from './api'
@@ -118,7 +117,11 @@ const ASKED_KEEP = 200
 export default {
 	name: 'VmPage',
 	components: {
+		Monitor,
 		NewTabButton,
+		Plus,
+		Settings,
+		X,
 		Draggable: draggable,
 		OsIcon,
 		VmDetail,
@@ -530,7 +533,7 @@ export default {
 		gap: 0.5rem;
 	}
 
-	// each machine on its own card, the chosen one framed
+	// The selected machine is distinguished by its tinted surface.
 	.vm-item {
 		position: relative;
 		display: flex;
@@ -538,7 +541,6 @@ export default {
 		gap: 0.625rem;
 		padding: 0.625rem 0.75rem;
 		border-radius: 0.75rem;
-		border: 1px solid var(--casa-divider-soft);
 		background: var(--casa-surface-card);
 		cursor: pointer;
 
@@ -547,7 +549,6 @@ export default {
 		}
 
 		&.is-selected {
-			border-color: var(--casa-primary, #3b82f6);
 			background: var(--casa-hover-tile);
 		}
 
@@ -616,28 +617,11 @@ export default {
 		opacity: 1;
 	}
 
-	.vm-dot {
-		flex-shrink: 0;
-		width: 0.5rem;
-		height: 0.5rem;
-		border-radius: 50%;
-		background: #e5484d;
-
-		&.vm-dot-start {
-			background: #3dd26b;
-		}
-
-		&.vm-dot-busy {
-			background: #f5a623;
-		}
-	}
-
 	.vm-detail-pane {
 		min-width: 0;
 		min-height: 30rem;
 		padding: 1rem 1.25rem;
 		border-radius: 0.75rem;
-		border: 1px solid var(--casa-border);
 
 		// on a phone a frame around the cards leaves their fields no room
 		@media (max-width: 600px) {

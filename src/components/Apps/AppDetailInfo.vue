@@ -1,13 +1,11 @@
 <template>
-	<div class="modal-card app-detial">
+	<div class="modal-card app-detial" role="dialog" aria-modal="true" aria-labelledby="store-detail-title">
 		<!-- Header Start -->
 		<header class="modal-card-head">
-			<div class="is-flex-grow-1">
-				<div class="button is-ghost auto-height pl-0 pt-0 pb-0" @click="close">
-					<b-icon class="mr-1" icon="left-outline" size="is-20x20" pack="casa" />
-					{{ $t('Back') }}
-				</div>
-			</div>
+			<span class="is-flex-grow-1">{{ $t('App Store') }}</span>
+			<button ref="dismiss" class="detail-dismiss" :aria-label="$t('Close')" type="button" @click="close">
+				<b-icon icon="close" />
+			</button>
 		</header>
 		<!-- Header End -->
 		<section id="ss-content" class="modal-card-body">
@@ -22,13 +20,13 @@
 				</div>
 				<div class="is-flex-grow-1 is-flex is-align-items-center">
 					<div>
-						<h4 class="title store-title is-4">
+						<h4 id="store-detail-title" class="title store-title is-4">
 							{{ i18n(appDetailData.title) }}
 						</h4>
 						<p class="subtitle is-size-14px two-line mb-3">
 							{{ i18n(appDetailData.tagline) }}
 						</p>
-						<p class="description mb-2">
+						<div class="install-actions">
 							<b-button v-if="installedList.includes(appDetailData.id)"
 								:loading="appDetailData.id === currentInstallId"
 								rounded
@@ -37,35 +35,26 @@
 								@click="openThirdContainerByAppInfo(appDetailData)">
 								{{ $t('launch-and-open') }}
 							</b-button>
-							<b-button v-else-if="$store.getters.canWrite"
-								class="p-0 custom-install-button"
-								:disabled="unusable"
-								:loading="appDetailData.id === currentInstallId"
-								rounded
-								size="is-normal"
-								type="is-primary">
-								<div class="custom-install-button-content"
-									@click.self="
+							<template v-else-if="$store.getters.canWrite">
+								<b-button :disabled="unusable || appDetailData.id === currentInstallId"
+									:loading="appDetailData.id === currentInstallId"
+									rounded
+									type="is-primary"
+									@click="
 										$emit('install', appDetailData.id, appDetailData);
 										$messageBus('appstore_install', i18n(appDetailData.title))
 									">
 									{{ $t('Install') }}
-								</div>
-								<b-dropdown :triggers="['hover', 'click']" @click.stop>
-									<template #trigger>
-										<div class="casa-down-outline custom-install-dropdown-trigger"></div>
-									</template>
-									<b-button :disabled="unusable"
-										:loading="appDetailData.id === currentInstallId"
-										rounded
-										size="is-normal"
-										type="is-primary"
-										@click="openConfigPanle">
-										{{ $t('Custom Install') }}
-									</b-button>
-								</b-dropdown>
-							</b-button>
-						</p>
+								</b-button>
+								<b-button :disabled="unusable || appDetailData.id === currentInstallId"
+									rounded
+									outlined
+									type="is-primary"
+									@click="openConfigPanle">
+									{{ $t('Custom Install') }}
+								</b-button>
+							</template>
+						</div>
 
 						<p v-if="unusable">
 							<span class="_chip is-bad _incompatible">{{ $t('Not compatible with {arch} devices.', { arch: archTitle }) }}</span>
@@ -235,6 +224,9 @@ export default {
 			return marked.parse(this.i18n(this.appDetailData.description) || '', { breaks: true })
 		},
 	},
+	mounted() {
+		this.$refs.dismiss.focus({ preventScroll: true })
+	},
 	methods: {
 		updateSwiper() {
 			this.swiper.slideTo(0, 0, false)
@@ -331,31 +323,17 @@ export default {
     }
 }
 
-// version dropdown css
-.custom-install-button {
-    span {
-        display: flex;
-        .custom-install-button-content {
-            display: flex;
-            flex-shrink: 0;
-            padding-left: 1.25rem;
-            padding-top: 0.25rem;
-            padding-bottom: 0.25rem;
-        }
-        .custom-install-dropdown-trigger {
-            width: 3rem;
-            height: 100%;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-        }
-        .dropdown-menu,
-        .dropdown-content {
-            box-shadow: none;
-        }
-        .dropdown-content .button {
-            display: flex;
-        }
+.app-detial .install-actions {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+
+    .button {
+        min-height: 2.25rem;
+        height: auto;
+        white-space: normal;
+        padding: 0.4rem 0.8rem;
+        font-size: 0.8125rem;
     }
 }
 </style>

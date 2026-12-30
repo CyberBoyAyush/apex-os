@@ -4,10 +4,9 @@
 export const SETTINGS_ROWS = [
 	{ id: 'language', category: 'display', label: 'Language', keywords: 'locale' },
 	{ id: 'appearance', category: 'display', label: 'Appearance', keywords: 'theme dark' },
+	{ id: 'font', category: 'display', label: 'Font', keywords: 'typeface typography jetbrains mono inter ibm plex sans manrope' },
 	{ id: 'wallpaper', category: 'display', label: 'Wallpaper', keywords: 'background' },
 	{ id: 'searchBar', category: 'display', label: 'Show Search Bar', keywords: '' },
-	{ id: 'searchEngine', category: 'display', label: 'Search Engine', keywords: 'google bing duckduckgo brave' },
-	{ id: 'recommended', category: 'display', label: 'Show Recommended Apps', keywords: '' },
 	{ id: 'otherDocker', category: 'display', label: 'Show other Docker container app(s)', keywords: '' },
 	{ id: 'dashboardStyle', category: 'display', label: 'Dashboard style', keywords: 'new beta classic desktop mode windows taskbar start' },
 	{ id: 'compactTiles', category: 'display', label: 'Compact tiles', keywords: '' },

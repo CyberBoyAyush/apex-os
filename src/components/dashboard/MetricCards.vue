@@ -15,7 +15,7 @@
 			<div class="widget-content">
 				<!-- the anatomy of the side panels: an icon tile and the name, what it is about at the right, a word when it is bad news -->
 				<div class="card-head">
-					<span class="card-tile"><b-icon :icon="ICONS[key]" size="is-small" /></span>
+					<span class="card-tile"><component :is="ICONS[key]" :size="18" aria-hidden="true" /></span>
 					<!-- a card with a menu is no button itself (a control goes in none): its title opens the page -->
 					<span class="card-title">
 						<button v-if="canWrite && hasPicker(key)" class="card-open" type="button" @click.stop="open(key)">{{ titles[key] }}</button>
@@ -33,7 +33,7 @@
 							<b-dropdown-item v-for="name in interfaces" :key="name" :value="name" aria-role="listitem">{{ name }}</b-dropdown-item>
 						</b-dropdown>
 					</span>
-					<span v-else-if="subs[key]" :title="subs[key]" class="card-sub">{{ subs[key] }}</span>
+					<span v-else-if="subs[key] && key !== 'storage' && key !== 'gpu'" :title="subs[key]" class="card-sub">{{ subs[key] }}</span>
 					<span v-if="chips[key]" :class="`is-${chips[key].level}`" class="card-chip">{{ chips[key].text }}</span>
 				</div>
 
@@ -59,7 +59,10 @@
 				</template>
 
 				<template v-else-if="key === 'storage'">
-					<div class="card-value"><b>{{ diskPercent }} %</b><span class="card-word">{{ $t('{size} used', { size: size(disk.used) }) }}</span></div>
+					<div class="card-value">
+						<b>{{ diskPercent }} %</b>
+						<span class="card-word">{{ $t('{size} used', { size: [size(disk.used), subs.storage].filter(Boolean).join(' / ') }) }}</span>
+					</div>
 					<div class="card-bar">
 						<div :class="{ 'is-alert': alert.storage }" :style="{ width: `${diskPercent}%` }"></div>
 					</div>
@@ -98,6 +101,7 @@
 				</template>
 
 				<template v-else-if="key === 'gpu'">
+					<span v-if="subs.gpu" :title="subs.gpu" class="card-sub">{{ subs.gpu }}</span>
 					<div v-if="gpuCards.length === 1" class="card-value">
 						<template v-if="gpuReads(gpuCards[0])"><b>{{ Math.round(gpuCards[0].load) }} %</b><span class="card-word">{{ $t('load') }}</span></template>
 						<b v-else class="card-when">{{ gpuState(gpuCards[0]) }}</b>
@@ -153,6 +157,7 @@
 </template>
 
 <script>
+import { ArrowUpDown, Cpu, Gpu, HardDrive, History, MemoryStick } from 'lucide-vue-next'
 import { percent } from './healthTiles.js'
 import { latest, localNumber, shortSize } from './metricCards.js'
 import { pickByKey } from './netInterface.js'
@@ -161,7 +166,7 @@ import Sparkline from './Sparkline.vue'
 
 const ALERT = 90
 const MAX_BARS = 32
-const ICONS = { cpu: 'cpu-64-bit', mem: 'expansion-card-variant', storage: 'harddisk', net: 'swap-vertical', gpu: 'expansion-card', backup: 'backup-restore' }
+const ICONS = Object.freeze({ cpu: Cpu, mem: MemoryStick, storage: HardDrive, net: ArrowUpDown, gpu: Gpu, backup: History })
 
 // The five cards on top of the beta home. HealthStrip gives the figures and the curves; null for what the account may not read.
 export default {

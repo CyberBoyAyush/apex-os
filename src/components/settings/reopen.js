@@ -38,7 +38,7 @@ export function openFromSettings(vm, params, { escape = false, left = leaveSetti
 		// after the window's own close has gone through: by then a window it opened is in the page
 		setTimeout(() => {
 			const another = [...document.querySelectorAll('.modal.is-active')]
-				.some(modal => !modal.classList.contains(mark) && modal.style.display !== 'none')
+				.some(modal => !modal.classList.contains(mark) && !modal.classList.contains('settings-dialog') && modal.style.display !== 'none')
 			if (vm.$route?.fullPath !== left.route || another || drop?.isActive)
 				return
 			vm.settingsReturn = left.back

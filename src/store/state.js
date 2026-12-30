@@ -86,7 +86,6 @@ const state = {
 	searchEngine: '',
 	searchEngineSwitch: true,
 	existingAppsSwitch: true,
-	recommendSwitch: true,
 	// 'classic' or 'desktop', the dashboard the signed-in account sees (src/desktop/mode.js)
 	dashboardStyle: 'classic',
 

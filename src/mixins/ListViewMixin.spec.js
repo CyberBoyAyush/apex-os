@@ -5,8 +5,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 import ListViewMixin from './ListViewMixin'
 
-vi.mock('hitbox-js', () => ({ default: class { onCollisionStart() {} onCollisionEnd() {} } }))
-
 describe('grid columns', () => {
 	afterEach(() => vi.unstubAllGlobals())
 

@@ -1,33 +1,26 @@
 <template>
 	<div class="dashboard-beta contextmenu-canvas">
-		<!-- Beta bar: says which dashboard this is and how to leave it -->
-		<div class="beta-bar is-flex is-align-items-center mb-4 ml-2">
-			<b-tag rounded type="is-dark">{{ $t('Beta') }}</b-tag>
-			<span class="beta-title has-text-grey-100">{{ $t('New dashboard') }}</span>
+		<div class="beta-bar is-flex is-align-items-center mb-4">
+			<h1 class="beta-title has-text-grey-100">{{ $t('Overview') }}</h1>
 			<!-- the owner's weather (CasaOS#188), on the new dashboard only: the classic one is to go -->
 			<!-- the API widgets that were made small: the strip draws them here -->
 			<div id="beta-chips" class="beta-chips-place"></div>
 			<WeatherWidget v-if="$store.getters.isAdmin" class="beta-weather" />
 			<button :aria-label="bellLabel" class="beta-bell" type="button" @click="$refs.strip.showAttention()">
-				<b-icon icon="bell-outline" size="is-20" />
+				<Bell :size="19" aria-hidden="true" />
 				<span v-if="attentionCount > 0" class="beta-bell-count">{{ attentionCount }}</span>
 			</button>
 			<!-- which cards, where and in which order: each account's own layout -->
 			<button :aria-label="$t('Customize the dashboard')" :title="$t('Customize the dashboard')" class="beta-bell" data-customize type="button" @click="$refs.strip.openLayout()">
-				<b-icon icon="tune-variant" size="is-20" />
+				<SlidersHorizontal :size="19" aria-hidden="true" />
 			</button>
-			<b-button :title="$t('Back to the classic dashboard')" class="beta-leave" icon-left="arrow-u-left-top" rounded size="is-small" type="is-dark" @click="$emit('leave')">
-				<span class="beta-leave-text">{{ $t('Back to the classic dashboard') }}</span>
-			</b-button>
+			<button :title="$t('Back to the classic dashboard')" :aria-label="$t('Back to the classic dashboard')" class="beta-leave" type="button" @click="$emit('leave')">
+				<LayoutGrid :size="19" aria-hidden="true" />
+			</button>
 		</div>
 
 		<!-- The health strip and the side panels (what needs a person, storage, backups); the apps go in its main column -->
 		<HealthStrip v-slot="{ appWidgets }" ref="strip" :compose-apps="composeApps" :compact-tiles="compactTiles" chips-to="#beta-chips" @attention="attentionCount = $event" @searchBarChange="$emit('searchBarChange', $event)">
-			<section>
-				<transition name="fade">
-					<SearchBar v-if="searchbarShow" />
-				</transition>
-			</section>
 			<section>
 				<CoreService v-if="$store.getters.canWrite" />
 			</section>
@@ -41,17 +34,19 @@
 </template>
 
 <script>
+import { Bell, LayoutGrid, SlidersHorizontal } from 'lucide-vue-next'
 import AppSection from '@/components/Apps/AppSection.vue'
 import CoreService from '@/components/CoreService.vue'
 import BetaTabBar from '@/components/dashboard/BetaTabBar.vue'
 import HealthStrip from '@/components/dashboard/HealthStrip.vue'
-import SearchBar from '@/components/SearchBar.vue'
 import WeatherWidget from '@/components/weather/WeatherWidget.vue'
 
 export default {
 	name: 'DashboardBeta',
 	components: {
-		SearchBar,
+		Bell,
+		LayoutGrid,
+		SlidersHorizontal,
 		CoreService,
 		AppSection,
 		HealthStrip,
@@ -69,9 +64,6 @@ export default {
 	computed: {
 		bellLabel() {
 			return this.attentionCount > 0 ? this.$t('Needs attention ({count})', { count: this.attentionCount }) : this.$t('Needs attention')
-		},
-		searchbarShow() {
-			return this.$store.state.searchEngineSwitch
 		},
 	},
 }

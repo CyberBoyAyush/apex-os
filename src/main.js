@@ -6,6 +6,7 @@ import { Fullscreen } from 'vue-fullscreen'
 import App from '@/App.vue'
 import createEventBus from '@/events/eventBus.js'
 import messageBus from '@/events/index.js'
+import { initFont } from '@/mixins/app/fontPreference'
 import { applyThemePreference, followDesk, readThemePreference } from '@/mixins/app/themePreference'
 import VAnimateCss from '@/plugins/animate-css'
 import { assetUrl } from '@/plugins/assetUrl'
@@ -28,10 +29,16 @@ import { DEMO } from './demo.js'
 import '@/plugins/vee-validate'
 // Import Styles
 import '@/assets/scss/app.scss'
+import '@fontsource-variable/jetbrains-mono'
+import '@fontsource-variable/inter'
+import '@fontsource-variable/ibm-plex-sans'
+import '@fontsource-variable/manrope'
+import '@/assets/scss/ember.scss'
 
 // The inline script in public/index.html stamped data-theme before the first
 // paint; from here on the module owns it and follows the OS while on 'system'.
 applyThemePreference(readThemePreference())
+initFont()
 followDesk(() => router.currentRoute.value.name === 'Home')
 
 const isDev = import.meta.env.DEV

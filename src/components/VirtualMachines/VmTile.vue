@@ -11,20 +11,14 @@
 					<!-- the mark of the system it runs, in that system's colour; a screen,
 						drawn in the theme's own colours, when it runs no system the list knows -->
 					<span aria-hidden="true" class="vm-tile-screen">
-						<i v-if="os" :class="`mdi mdi-${os.icon}`" :style="os.color ? { color: osColor } : {}" class="vm-tile-os"></i>
-						<svg v-else fill="none" height="36" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-							viewBox="0 0 24 24" width="36">
-							<rect height="13" rx="2" width="18" x="3" y="4" />
-							<path d="M8 21h8M12 17v4" />
-						</svg>
-						<span :class="`vm-dot-${dot}`" :title="stateText" class="vm-tile-dot"></span>
+						<img v-if="osImage" :src="$asset(osImage)" alt="" class="vm-image">
+						<i v-else :class="`mdi mdi-${os.icon}`" :style="os.color ? { color: osColor } : {}" class="vm-tile-os"></i>
 						<span class="vm-tile-chip">VM</span>
 					</span>
 				</div>
 				<div class="app-text">
 					<p class="mt-3 one-line vm-tile-name">{{ name }}</p>
-					<!-- beta dashboard: the state in words under the name, as an app's card has it -->
-					<p v-if="compact" class="one-line app-state">{{ stateText }}</p>
+					<p class="one-line app-state">{{ stateText }}</p>
 				</div>
 			</div>
 		</div>
@@ -39,20 +33,6 @@ import { allowedActions, osInfo, stateLabel } from './vms'
 const NAME_MAX = 64
 // how long a click waits for the VM's state before going by the one it has
 const READ_MS = 5000
-
-// the dot: running, paused, stopped, or anything else (crashed, starting, stopping...)
-function tileState(state) {
-	switch (state) {
-		case 'running':
-			return 'running'
-		case 'paused':
-			return 'paused'
-		case 'shut-off':
-			return 'stopped'
-		default:
-			return 'other'
-	}
-}
 
 export default {
 	name: 'VmTile',
@@ -71,16 +51,22 @@ export default {
 			const info = osInfo(this.vm.os)
 			return info.value ? info : null
 		},
+		osImage() {
+			if (!this.os)
+				return '/img/app/fluent/phone-laptop.svg'
+			if (this.os.value === 'debian')
+				return '/img/app/debian.svg'
+			if (this.os.value === 'windows')
+				return '/img/app/windows-11.png'
+			return null
+		},
 		// the brand colour taken 30 % toward the theme's text: darker on light, lighter on dark,
 		// so every mark keeps 3:1 on the square (Debian, CentOS, Alpine fell to 1.9 on dark)
 		osColor() {
 			return `color-mix(in srgb, ${this.os.color} 70%, var(--casa-text))`
 		},
 		hasConsole() {
-			return allowedActions(this.vm.state).console
-		},
-		dot() {
-			return tileState(this.vm.state)
+			return !this.$demo && allowedActions(this.vm.state).console
 		},
 		stateText() {
 			return this.$t(stateLabel(this.vm.state))
@@ -116,7 +102,7 @@ export default {
 			}
 			try {
 				// the console is the owner's: anyone else gets the page, with the list
-				if (this.$store.getters.canWrite && allowedActions(vm.state).console) {
+				if (!this.$demo && this.$store.getters.canWrite && allowedActions(vm.state).console) {
 					openVmConsole(this.$buefy, vm)
 				} else {
 					openVirtualMachines(this.$buefy, this.$store.state, vm.id)
@@ -150,9 +136,13 @@ export default {
 	color: var(--casa-on-glass);
 }
 
-// Opaque, so its contrast does not hang on the wallpaper: --casa-text on
-// --casa-surface, 12.71:1 light and 13.37:1 dark. Outlined, where an app's
-// icon is a picture.
+.vm-image {
+	width: 88%;
+	height: 88%;
+	object-fit: contain;
+	filter: drop-shadow(0 2px 4px #0003);
+}
+
 .vm-tile-screen {
 	position: relative;
 	display: flex;
@@ -160,10 +150,9 @@ export default {
 	justify-content: center;
 	width: 4rem;
 	height: 4rem;
-	border: 2px solid var(--casa-text);
 	border-radius: 0.875rem;
 	color: var(--casa-text);
-	background: var(--casa-surface);
+	background: transparent;
 	transition: all 0.3s;
 }
 
@@ -185,64 +174,29 @@ export default {
 		height: 2.75rem;
 		border-radius: 0.625rem;
 
-		svg {
-			width: 1.5rem;
-			height: 1.5rem;
-		}
 	}
 
 	.vm-tile-os {
 		font-size: 1.5rem;
 	}
 
-	.vm-tile-dot {
-		top: 0.15rem;
-		right: 0.15rem;
-		width: 0.5rem;
-		height: 0.5rem;
-	}
 }
 
-// the chip: the same pair, inverted (12.71:1 and 13.37:1)
 .vm-tile-chip {
 	position: absolute;
 	right: -0.5rem;
 	bottom: -0.375rem;
 	padding: 0 0.3rem;
 	border-radius: 0.375rem;
-	color: var(--casa-surface);
-	background: var(--casa-text);
-	font-size: 0.6875rem;
+	color: #eee;
+	background: #242429;
+	font-size: 0.625rem;
 	font-weight: 700;
 	line-height: 1rem;
 }
 
-// On --casa-surface; each at least 3:1 in both themes (light / dark): running
-// 3.51 / 4.64, paused 3.99 / 4.09, stopped 3.67 / 4.44, other 4.40 / 3.71. The
-// state is in words too, in the title and in what is read out.
-.vm-tile-dot {
-	position: absolute;
-	top: 0.3rem;
-	right: 0.3rem;
-	width: 0.625rem;
-	height: 0.625rem;
-	border-radius: 50%;
-
-	&.vm-dot-running {
-		background: #1f9d4c;
-	}
-
-	&.vm-dot-paused {
-		background: #b86e00;
-	}
-
-	&.vm-dot-stopped {
-		background: #7a8794;
-	}
-
-	// a ring, so it differs by shape as well as colour
-	&.vm-dot-other {
-		border: 2px solid #d6453d;
-	}
+.vm-tile:not(.is-compact) .app-state {
+	font: 500 0.75rem/1.4 var(--casa-font);
+	color: var(--casa-on-glass-dim);
 }
 </style>

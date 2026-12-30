@@ -1,5 +1,5 @@
 <template>
-	<div class="overlay">
+	<div class="overlay text-preview">
 		<header class="modal-card-head">
 			<div class="is-flex-grow-1 is-flex ">
 				<!-- Title Start -->
@@ -8,19 +8,19 @@
 			</div>
 			<div class="is-flex is-align-items-center">
 				<!-- Save File Button Start -->
-				<b-button :label="$t('Save')" class="mr-3" icon-left="content-save" rounded size="is-small" type="is-dark"
+				<b-button :label="$t('Save')" :aria-label="$t('Save')" class="mr-3" icon-left="content-save" rounded size="is-small" type="is-dark"
 					@click="saveFile(false)" />
 				<!-- Save File Button Start -->
 
 				<!-- Download File Button Start -->
-				<b-button :label="$t('Download')" class="mr-2" icon-left="download" rounded size="is-small"
+				<b-button :label="$t('Download')" :aria-label="$t('Download')" class="mr-2" icon-left="download" rounded size="is-small"
 					type="is-primary" @click="download" />
 				<!-- Download File Button End -->
 
 				<!-- Close Button Start -->
-				<div class="close-button" @click="close">
+				<button type="button" :aria-label="$t('Close')" class="close-button" @click="close">
 					<b-icon icon="close-outline" pack="casa"></b-icon>
-				</div>
+				</button>
 				<!-- Close File Button End -->
 
 			</div>
@@ -80,7 +80,7 @@ export default {
 				foldGutter: true,
 				gutters: ['CodeMirror-linenumbers', 'CodeMirror-foldgutter', 'CodeMirror-lint-markers'],
 				highlightSelectionMatches: { showToken: /\w/, annotateScrollbar: true },
-				mode: 'text/javascript',
+				mode: mime.getType(this.item.name) ?? 'text/plain',
 				// hint.js options
 				hintOptions: {
 					completeSingle: false,
@@ -128,7 +128,7 @@ export default {
 		},
 		readFile() {
 			const ext = this.getFileExt(this.item)
-			let mode = mime.getType(ext) ?? 'text/javascript'
+			let mode = mime.getType(ext) ?? 'text/plain'
 			if (ext.toLowerCase() == 'makefile') {
 				mode = 'text/x-cmake'
 			} else if (ext.toLowerCase() == 'py') {

@@ -867,7 +867,7 @@ describe('the system support badge', () => {
 
 		expect(badge(wrapper).text()).toBe('System supported until {date}')
 		expect(badge(wrapper).classes()).toContain('is-neutral')
-		expect(badge(wrapper).find('b-icon-stub').attributes('icon')).toBe('information-outline')
+		expect(badge(wrapper).findComponent(TopBar.components.Info).exists()).toBe(true)
 	})
 
 	it('names the operating system when the core gives no end', async () => {
@@ -1269,13 +1269,12 @@ describe('the switch that ends every session with the browser', () => {
 	})
 })
 
-describe('top bar dropdown widths (#106)', () => {
+describe('top bar settings dialog (#106)', () => {
 	const styles = source.slice(source.indexOf('<style'))
 
 	it('makes only the settings panel wide on a PC, not the Account menu', () => {
-		expect(source).toMatch(/<b-dropdown ref="settingsDrop"[^>]*class="navbar-item settings-drop is-glass"/)
-		// the 72rem width sits under .settings-drop, never on every dropdown of the bar
-		expect(styles).toMatch(/\.settings-drop \.dropdown-menu \{\s*@media screen and \(min-width: 1024px\) \{\s*width: min\(72rem/)
+		expect(source).toContain('<SettingsDialog ref="settingsDrop" @active-change="onOpen">')
+		expect(styles).toMatch(/\.modal\.settings-dialog > \.modal-content \{\s*width: min\(72rem/)
 		expect(styles.match(/72rem/g)).toHaveLength(1)
 	})
 })
@@ -1581,13 +1580,13 @@ describe('the settings categories', () => {
 		}
 	})
 
-	it('keeps all 45 rows, each in one category', () => {
+	it('keeps all 44 rows, each in one category', () => {
 		// the dashboard style row draws its own (DashboardStyleRow.vue)
 		const rows = panel.match(/class="[^"]*\b_row\b[^"]*"/g)
-		expect(rows).toHaveLength(44)
+		expect(rows).toHaveLength(43)
 		expect(panel).toContain('<DashboardStyleRow')
 		const perCategory = Object.fromEntries(sections.map(({ id }) => [id, (sectionText(id).match(/class="[^"]*\b_row\b[^"]*"/g) ?? []).length]))
-		expect(perCategory).toEqual({ display: 13, system: 10, storage: 2, docker: 7, accounts: 4, monitoring: 3, updates: 5 })
+		expect(perCategory).toEqual({ display: 12, system: 10, storage: 2, docker: 7, accounts: 4, monitoring: 3, updates: 5 })
 	})
 
 	it('shows an account only its own rows of Display', () => {
@@ -1617,7 +1616,7 @@ describe('the settings categories', () => {
 			settingsCategories: SETTINGS_CATEGORIES,
 			openSettingsCategory: vi.fn(),
 			$nextTick: fn => fn(),
-			$el: { querySelector: vi.fn(() => ({ focus: vi.fn() })) },
+			$refs: { settingsBody: { querySelector: vi.fn(() => ({ focus: vi.fn() })) } },
 		}
 		const key = (k, index) => {
 			const event = { key: k, preventDefault: vi.fn() }
@@ -1634,7 +1633,7 @@ describe('the settings categories', () => {
 		expect(vm.openSettingsCategory).toHaveBeenLastCalledWith('updates')
 		key('Home', 4)
 		expect(vm.openSettingsCategory).toHaveBeenLastCalledWith('display')
-		expect(vm.$el.querySelector).toHaveBeenLastCalledWith('[data-settings-tab="display"]')
+		expect(vm.$refs.settingsBody.querySelector).toHaveBeenLastCalledWith('[data-settings-tab="display"]')
 		vm.openSettingsCategory.mockClear()
 		expect(key('Tab', 1).preventDefault).not.toHaveBeenCalled()
 		expect(vm.openSettingsCategory).not.toHaveBeenCalled()
@@ -1654,7 +1653,7 @@ describe('the settings categories', () => {
 			expect(sectionText(category), id).toContain(binding)
 		}
 		// and no row of the panel is left out of the search
-		expect(panel.match(/settingsRowOut\('/g)).toHaveLength(45)
+		expect(panel.match(/settingsRowOut\('/g)).toHaveLength(44)
 	})
 
 	it('shows every category while searching, and no tab as the open one', () => {
@@ -1712,10 +1711,9 @@ describe('what Desktop mode asks of the bar it covers', () => {
 })
 
 describe('closing the Settings menu on a phone (CasaOS#420)', () => {
-	it('has a close button with its name, shown below the desktop width', () => {
-		expect(source).toMatch(/<button :aria-label="\$t\('Close'\)" class="close-button _settings-close" type="button" @click="closeMenu\(\$refs\.settingsDrop\)">/)
-		expect(source).toMatch(/\._settings-close\.close-button \{\s*display: none;/)
-		expect(source).toMatch(/\._settings-head \._settings-close \{\s*display: flex;/)
+	it('has a named close button on phones and desktops', () => {
+		expect(source).toMatch(/<button :aria-label="\$t\('Close'\)" class="close-button _settings-close" type="button" @click="\$refs\.settingsDrop\.close\(\)">/)
+		expect(source).toMatch(/\._settings-head \{[^{}]*\._title \{[\s\S]*?\._settings-close\.close-button \{\s*display: flex;/)
 	})
 })
 

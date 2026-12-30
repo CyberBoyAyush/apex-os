@@ -11,10 +11,11 @@
 <template>
 	<div class="action-btn">
 		<b-dropdown :mobile-modal="false" :triggers="['click', 'context']" animation="fade1"
-			append-to-body aria-role="list" class="file-dropdown" close-on-click position="is-bottom-right">
+			append-to-body aria-role="list" class="file-dropdown" close-on-click position="is-bottom-left">
 			<template #trigger>
-				<b-button :label="$t('Upload or Create')" class="mr-2" icon-left="book-arrow-up" rounded
-					size="is-small" type="is-primary" />
+				<b-button :aria-label="$t('Upload or Create')" class="files-add" icon-left="plus" size="is-small" type="is-primary">
+					<span>{{ $t($demo ? 'Create' : 'Upload or Create') }}</span>
+				</b-button>
 			</template>
 			<!-- the public demo has no files to receive -->
 			<b-dropdown-item v-if="!$demo" id="upfile-btn" aria-role="menuitem" class="is-flex is-align-items-center">

@@ -48,7 +48,7 @@
 			</section>
 
 			<!-- the guide of the upgrade: the report, the plan and the run are its steps. Outside the block above, because the run that ended still has to be read and closed after the upgrade, when the next release is another one -->
-			<os-upgrade-wizard :can-check="canCheck" :locale="locale" @usable="runUsable = $event" />
+			<os-upgrade-wizard v-if="!$demo" :can-check="canCheck" :locale="locale" @usable="runUsable = $event" />
 		</section>
 
 		<footer class="modal-card-foot is-flex is-justify-content-flex-end">

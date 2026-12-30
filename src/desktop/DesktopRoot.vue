@@ -20,7 +20,7 @@
 
 		<!-- the box's notices as the Classic dashboard shows them (an install or an update under way, a failure), for an owner -->
 		<div v-if="$store.getters.canWrite" class="dk-core">
-			<CoreService notices-only />
+			<CoreService />
 		</div>
 
 		<DesktopGrid v-if="!isPhone && layout.view.icons" :badges="badges" :catalog="byRef" :folders="layout.folders" :items="shownItems" :blocked="blocked" :cols="columns()" :rows="rows" :selected="selected" :tabs="tabs" @dragging="on => wm.setDragging(on)"
@@ -1384,7 +1384,7 @@ export default {
 		// the dashboard's own account panel lives in its top bar: opened there
 		openAccount() {
 			this.startOpen = false
-			document.querySelector('.top-bar .dropdown-trigger [class*="account"]')?.closest('.dropdown-trigger')?.click()
+			document.querySelector('.top-bar .account-drop .dropdown-trigger')?.click()
 		},
 		async manage(app, what) {
 			const m = await import('./apps/manage')

@@ -230,8 +230,8 @@ describe('the new login page', () => {
 	it('is the card when the box says beta', () => {
 		const { wrapper } = mountStyled('beta')
 		expect(wrapper.find('.login-beta .login-card').exists()).toBe(true)
-		expect(wrapper.find('.login-greeting').text()).toBe('Welcome back to ReCasaOS')
-		expect(wrapper.find('.login-logo img').attributes('alt')).toBe('ReCasaOS')
+		expect(wrapper.find('.login-greeting').text()).toBe('Welcome back to Apex OS')
+		expect(wrapper.find('.login-logo img').attributes('alt')).toBe('Apex OS')
 		expect(wrapper.findAll('input:not([type="checkbox"])')).toHaveLength(2)
 		wrapper.unmount()
 	})

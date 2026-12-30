@@ -1,16 +1,10 @@
 <template>
-	<Swiper v-if="!noticesOnly || noticeLength !== 0" v-bind="swiperOptions" @swiper="setSwiper" @slide-change-transition-start="$messageBus('youshouldknow_slide')">
+	<Swiper v-if="noticeLength" v-bind="swiperOptions" @swiper="setSwiper" @slide-change-transition-start="$messageBus('youshouldknow_slide')">
 		<SwiperSlide v-for="(noticeCard, key) in noticesData" :key="key" :class="{ _singleWidth: showFullCard }">
 			<NoticeBlock :notice-data="noticeCard" :notice-type="key" @delete-notice="refreshNotice" />
 		</SwiperSlide>
-		<SwiperSlide v-if="recommendShow">
-			<SyncBlock />
-		</SwiperSlide>
-		<SwiperSlide v-if="recommendShow">
-			<SmartBlock />
-		</SwiperSlide>
 		<template #container-end>
-			<div v-show="recommendShow || noticeLength !== 0" class="swiper-pagination"></div>
+			<div class="swiper-pagination"></div>
 			<img :src="$asset('/img/widgets/swiper-left.svg')" alt="prev"
 				class="swiper-button-prev">
 			<img :src="$asset('/img/widgets/swiper-right.svg')" alt="next"
@@ -28,13 +22,11 @@ import { h } from 'vue'
 import noticeBlock from '@/components/noticBlock/noticeBlock'
 import { failuresToAnnounce, rememberBackupFailures, seenBackupFailures } from '@/components/settings/backupFailures'
 import { backupSubject } from '@/components/settings/backupScheduleGroups'
-import SmartBlock from '@/components/smartHome/SmartBlock.vue'
 import { alertBadge } from '@/components/Stats/alertBadge'
 import { openStatistics } from '@/components/Stats/entry'
 import { alertMessage, createAlertFeed } from '@/components/Stats/resourceAlerts'
 import { localeTag } from '@/components/Stats/statsFormat'
 import DiskLearnMore from '@/components/Storage/DiskLearnMore.vue'
-import SyncBlock from '@/components/syncthing/SyncBlock.vue'
 import events from '@/events/events'
 import Business_ShowNewAppTag from '@/mixins/app/Business_ShowNewAppTag'
 import { ice_i18n } from '@/mixins/base/common-i18n'
@@ -45,14 +37,9 @@ const AUTO_UPDATE_SEEN = 'casaos-autoupdate-announced'
 
 export default {
 	name: 'CoreService',
-	components: { SmartBlock, SyncBlock, NoticeBlock: noticeBlock, Swiper, SwiperSlide },
+	components: { NoticeBlock: noticeBlock, Swiper, SwiperSlide },
 	mixins: [mixin, Business_ShowNewAppTag],
 	inject: ['homeShowFiles'],
-	props: {
-		// Desktop mode: only the box's notices (installs, failures), none of the suggestions, and
-		// nothing at all while there are none
-		noticesOnly: { type: Boolean, default: false },
-	},
 	data() {
 		return {
 			notice: 'local-storage',
@@ -87,15 +74,12 @@ export default {
 		}
 	},
 	computed: {
-		recommendShow() {
-			return !this.noticesOnly && this.$store.state.recommendSwitch
-		},
 		noticeLength() {
 			return Object.keys(this.noticesData).length
 		},
 		// full width to show with single notice card
 		showFullCard() {
-			return this.noticeLength === 1 && !this.recommendShow
+			return this.noticeLength === 1
 		},
 	},
 	watch: {
@@ -106,12 +90,13 @@ export default {
 				}
 				if (val === 0) {
 					this.$messageBus('youshouldknow_show', 'false')
+					return
 				} else if (oldValue === 0) {
 					this.$messageBus('youshouldknow_show', 'true')
 				}
 				// skip new notice card
 				this.$nextTick(() => {
-					this.swiper.slideTo(val - 1, 1000, true)
+					this.swiper?.slideTo(val - 1, 1000, true)
 				})
 			},
 		},

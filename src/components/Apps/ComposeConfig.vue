@@ -7,6 +7,9 @@
 					<!-- the sections in a list on the left, one shown at a time (CasaOS#275), or all of them under "Show all"
 						(CasaOS#298); hidden ones stay in the page (v-show): their fields are saved and checked as those in view -->
 					<div class="_form">
+						<b-select class="cc-picker" :aria-label="$t('Sections')" expanded :model-value="tabIn(key)" @update:model-value="pick(key, $event)">
+							<option v-for="id in TAB_IDS" :key="id" :value="id">{{ card(key, id, service, refused).name }}</option>
+						</b-select>
 						<nav :aria-label="$t('Sections')" aria-orientation="vertical" class="cc-nav" role="tablist">
 							<button v-for="(id, index) in TAB_IDS" :id="`cc-tab-${key}-${id}`" :key="id"
 								:aria-controls="`cc-${key}-${id}`"
@@ -42,7 +45,7 @@
 										{{ service.image ? `${service.image} · ` : '' }}{{ $t('Built on this box from its Dockerfile.') }}
 									</p>
 								</b-field>
-								<b-field v-else class="mb-0" group-multiline grouped>
+								<b-field v-else class="mb-0 cc-image-fields" group-multiline grouped>
 									<VeeField v-slot="{ errors, meta }" :model-value="getFirstField(service.image)" name="Image0" rules="required">
 										<b-field :label="`${$t('Docker Image')} *`" :message="errors" :type="{ 'is-danger': errors[0], 'is-success': meta.valid }" class="mb-3 is-flex-grow-1 mr-3">
 											<b-input :key="service.image" :readonly="state === 'update' || serviceStableVersion !== ''" :model-value="getFirstField(service.image)" :placeholder="$t('e.g.,hello-world:latest')" @update:model-value="(V) => changeIcon(V)" @blur="
@@ -1795,7 +1798,24 @@ export default {
   font-weight: 600;
 }
 
+.cc-picker {
+  display: none;
+}
+
 @media (max-width: 768px) {
+  .compose-config {
+    flex-grow: 1;
+    height: auto;
+  }
+
+  .cc-image-fields :deep(.field.is-grouped) {
+    flex-direction: column;
+    > .field, > .dropdown, .dropdown-trigger {
+      width: 100%;
+      margin-right: 0 !important;
+    }
+  }
+
   .b-tabs ._form {
     display: block;
   }
@@ -1806,33 +1826,13 @@ export default {
   }
 
   .cc-nav {
-    position: static;
-    display: flex;
-    gap: 0.375rem;
-    margin-bottom: 0.75rem;
-    padding-bottom: 0.25rem;
-    overflow-x: auto;
-  }
-
-  .cc-tab {
-    flex: none;
-    width: auto;
-    margin: 0;
-    padding: 0.375rem 0.75rem;
-    border: 1px solid var(--casa-border-faint);
-    border-radius: 1rem;
-    white-space: nowrap;
-  }
-
-  .cc-tab-tile {
-    width: auto;
-    height: auto;
-    background: none;
-  }
-
-  .cc-tab-hint,
-  .cc-tab-chip {
     display: none;
+  }
+
+  .cc-picker {
+    display: block;
+    margin-bottom: 1rem;
+    :deep(select) { font-weight: 600; }
   }
 
   // the parts of the address one under the other

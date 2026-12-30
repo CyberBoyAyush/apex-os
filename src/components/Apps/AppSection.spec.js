@@ -985,6 +985,12 @@ describe('app section with the system row (beta dashboard)', () => {
 		set.call(vm, [running])
 		expect(vm.appList).toEqual([store, running, stopped, link])
 		expect(AppSection.computed.dragOptions.call(vm).disabled).toBe(true)
+		vm.filter = 'all'
+		vm.query = 'jelly'
+		expect(names()).toEqual(['jellyfin'])
+		expect(AppSection.computed.dragOptions.call(vm).disabled).toBe(true)
+		set.call(vm, [running])
+		expect(vm.appList).toEqual([store, running, stopped, link])
 	})
 
 	it('sorts the grid with the filters, and never saves an order from a sorted grid (CasaOS#183)', () => {
@@ -1161,7 +1167,7 @@ describe('app section system subtitles (beta dashboard)', () => {
 	it('counts the updates on the App Store card, and the VMs on theirs, when there are some', () => {
 		expect(subtitle('App Store')).toBe('App catalogue')
 		expect(subtitle('App Store', { appList: [{ update_available: true }, {}, { update_available: true }] })).toBe('Updates: 2')
-		expect(subtitle('Virtual Machines')).toBe('Virtual Machines')
+		expect(subtitle('Virtual Machines')).toBe('')
 		expect(subtitle('Virtual Machines', { vms: [{}, {}, {}] })).toBe('VMs: 3')
 	})
 })

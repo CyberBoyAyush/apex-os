@@ -119,7 +119,7 @@ describe('the room left where the folder is (CasaOS#184)', () => {
 		readSpace.call(vm, '/DATA')
 		await flushPromises()
 		expect(vm.$api.disks.size).toHaveBeenCalledWith('/DATA')
-		expect(vm.space).toEqual({ text: '30B free of 100B', title: '70B used' })
+		expect(vm.space).toEqual({ text: '30B free of 100B', title: '70B used', percent: 70 })
 	})
 
 	it('says nothing for an account, nor when the read fails, nor from a read overtaken by another', async () => {

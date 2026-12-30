@@ -1,6 +1,6 @@
 <template>
 	<div :class="containerClass">
-		<div class="modal-card">
+		<div class="modal-card apex-files" :class="{ 'is-expanded-window': expandedWindow }">
 			<!-- Modal-Card Body Start -->
 			<section class="modal-card-body is-flex">
 				<!-- Viewer Start -->
@@ -18,16 +18,17 @@
 							<!-- Files Start -->
 							<div class="files-section">
 								<!--  storage settings requirement document -->
-								<div class="is-flex is-align-items-center pt-3">
+								<div class="files-brand is-flex is-align-items-center">
+									<FolderOpen :size="23" aria-hidden="true" />
 									<div class="is-flex-grow-1">
 										<h3 class="title is-3 mb-0 pb-3 pt-3 has-text-left">
 											{{ $t("Files") }}
 										</h3>
 									</div>
-									<div v-show="hasMergerFunction && !isAccount" class="is-flex-shrink-0 mr-5 is-clickable"
+									<button v-show="hasMergerFunction && !isAccount" type="button" class="file-control" :aria-label="$t('Storage Manager')" :title="$t('Storage Manager')"
 										@click="showStorageSettingsModal">
-										<b-icon custom-size="mdi-18px" icon="cog-outline"></b-icon>
-									</div>
+										<Settings2 :size="18" aria-hidden="true" />
+									</button>
 								</div>
 								<div class="list-container scrollbars-light pt-0 is-flex-grow-1">
 									<tree-list :auto-load="true" :is-active="pageType == `file`"
@@ -67,6 +68,11 @@
 								@open="showSharedList"></share-entry-button>
 							<trash-entry-button :active="pageType == `trash`"
 								@open="showTrash"></trash-entry-button>
+							<div v-if="space && pageType === 'file'" class="drive-space" :title="space.title" data-files-space>
+								<div><HardDrive :size="17" aria-hidden="true" />{{ $t('Storage') }}<strong>{{ space.percent }}%</strong></div>
+								<div class="drive-meter"><span :style="{ width: `${space.percent}%` }"></span></div>
+								<span>{{ space.text }}</span>
+							</div>
 						</div>
 						<!-- Bottom Action End -->
 					</div>
@@ -79,18 +85,19 @@
 						<uploader ref="uploader" :options="options" class="uploader-example">
 							<uploader-unsupport></uploader-unsupport>
 							<!-- Header Start -->
-							<header :class="{ 'is-flex-wrap-wrap': isMobile }" class="modal-card-head">
-								<div id="bread-container" class="is-flex-grow-1 is-flex breadcrumb-container">
-									<!-- SideBar Button Start -->
-									<sidebar-menu-button></sidebar-menu-button>
-									<!-- SideBar Button End -->
-									<file-breadcrumb v-if="!isMobile"></file-breadcrumb>
-									<!-- the search by name (CasaOS#184), the owner's: Enter searches this folder and below, Ctrl+K comes here -->
-									<b-input v-if="!isAccount && !isMobile" ref="searchInput" v-model="searchText" :aria-label="$t('Search in this folder')"
-										:placeholder="$t('Search in this folder')" class="files-search ml-2" data-files-search icon="magnify" rounded
-										size="is-small" @keydown.enter.prevent="runSearch(false)" @keydown.esc.prevent="clearSearch" />
+							<header class="modal-card-head files-head">
+								<sidebar-menu-button></sidebar-menu-button>
+								<div class="file-history">
+									<button type="button" class="file-control" :disabled="!previousPaths.length" :title="$t('Back')" :aria-label="$t('Back')" @click="travel(-1)"><ChevronLeft :size="19" /></button>
+									<button type="button" class="file-control" :disabled="!nextPaths.length" :title="$t('Next')" :aria-label="$t('Next')" @click="travel(1)"><ChevronRight :size="19" /></button>
 								</div>
-								<div class="is-flex is-align-items-center">
+								<div id="bread-container" class="is-flex-grow-1 is-flex breadcrumb-container">
+									<file-breadcrumb />
+								</div>
+								<b-input v-if="!isAccount" ref="searchInput" v-model="searchText" :aria-label="$t('Search in this folder')"
+									:placeholder="$t('Search in this folder')" class="files-search" data-files-search icon="magnify" type="search"
+									size="is-small" @keydown.enter.prevent="runSearch(false)" @keydown.esc.prevent.stop="clearSearch" @search="!searchText && clearSearch()" />
+								<div class="file-actions is-flex is-align-items-center">
 									<!-- Paste Button Start -->
 									<b-button v-if="hasPasteData && canChangeHere" :label="$t('Paste')" :loading="isPasting" class="mr-3"
 										icon-left="content-paste" rounded size="is-small" type="is-success"
@@ -109,15 +116,16 @@
 									<!--  Close Button Start -->
 									<div
 										class="is-flex is-align-items-center modal-close-container modal-close-container-line">
-										<NewTabButton :params="{ path: currentPath }" class="mr-2" page="files" />
-										<div class="close-button" @click="$emit('close')">
-											<b-icon icon="close-outline" pack="casa"></b-icon>
-										</div>
+										<NewTabButton :params="{ path: currentPath }" page="files" />
+										<button v-if="isDesktop && $route.path !== '/files' && $store.state.dashboardStyle !== 'desktop'" class="file-control" type="button"
+											:aria-label="$t('Full screen')" :title="$t('Full screen')" :aria-pressed="expandedWindow" @click="expandedWindow = !expandedWindow">
+											<Minimize v-if="expandedWindow" :size="17" /><Maximize v-else :size="17" />
+										</button>
+										<button class="close-button" type="button" :aria-label="$t('Close')" @click="$emit('close')">
+											<X :size="20" />
+										</button>
 									</div>
 									<!--  Close Button End -->
-								</div>
-								<div v-if="isMobile" class="pt-2" style="width: 100%">
-									<file-breadcrumb></file-breadcrumb>
 								</div>
 							</header>
 
@@ -128,8 +136,8 @@
 								<span class="is-flex-grow-1">
 									{{ $t(search.truncated ? 'The first {n} results for "{q}" in {path}' : '{n} results for "{q}" in {path}', { n: search.count, q: search.query, path: search.path }) }}
 								</span>
-								<a v-if="search.path !== '/'" class="mr-3" data-search-everywhere role="button" @click="runSearch(true)">{{ $t('Search everywhere') }}</a>
-								<a data-search-clear role="button" @click="clearSearch">{{ $t('Close') }}</a>
+								<button v-if="search.path !== '/'" type="button" data-search-everywhere @click="runSearch(true)">{{ $t('Search everywhere') }}</button>
+								<button type="button" data-search-clear @click="clearSearch">{{ $t('Close') }}</button>
 							</div>
 
 							<!-- what the disk answers an error for is not in the list: said rather than left out (CasaOS#364) -->
@@ -139,38 +147,33 @@
 							</div>
 
 							<!-- Tool Bar Start -->
-							<div v-if="allListData.length > 0" class="tool-bar is-flex mb-2 mt-2 is-flex-shrink-0">
+							<div class="tool-bar is-flex is-flex-shrink-0">
 								<div class="is-flex-grow-1 has-text-left is-flex is-align-items-center">
 									<b-field class="ml-1 is-flex is-size-14px mb-0" expanded>
-										<b-checkbox v-model="isSelectAll" :class="selectState" size="is-small"
+										<b-checkbox v-model="isSelectAll" :disabled="!listData.length" :class="selectState" size="is-small"
 											@update:model-value="handleSelect">
-											{{
-												selectState != "none"
-													? $t("select-items", selectLabel)
-													: $t("total-items", selectLabel)
-											}}
+											{{ selectedArray.length
+												? $t('{n} selected', { n: selectedArray.length })
+												: $t(listData.length === 1 ? '{count} item' : '{count} items', { count: listData.length }) }}
 										</b-checkbox>
 									</b-field>
-									<!-- the room left where this folder is (CasaOS#184), the owner's: an account is not shown the disks -->
-									<span v-if="space" :title="space.title" class="is-size-7 ml-3 has-text-grey-light space-left" data-files-space>
-										{{ space.text }}
-									</span>
 								</div>
 								<div class="view-btns is-flex-shrink-0">
+									<button v-if="!search" class="file-control" type="button" :aria-label="$t('Refresh')" :title="$t('Refresh')" @click="reload">
+										<RefreshCw :size="17" />
+									</button>
 									<b-tooltip :label="showHiddenFilesLabel" position="is-left" type="is-dark">
-										<p :aria-label="showHiddenFilesLabel" :aria-pressed="showHiddenFiles"
-											class="is-clickable none-line-height mr-3" role="button" tabindex="0"
-											@keydown.enter.prevent="toggleHiddenFiles" @keydown.space.prevent="toggleHiddenFiles"
-											@click="toggleHiddenFiles">
-											<b-icon :icon="hiddenFilesIcon" pack="casa"></b-icon>
-										</p>
+										<button :aria-label="showHiddenFilesLabel" :aria-pressed="showHiddenFiles" type="button" class="file-control" @click="toggleHiddenFiles">
+											<EyeOff v-if="showHiddenFiles" :size="18" /><Eye v-else :size="18" />
+										</button>
 									</b-tooltip>
-									<b-dropdown position="is-bottom-left" aria-role="menu" class="mr-3" @update:model-value="pickSort">
+									<b-dropdown position="is-bottom-left" aria-role="menu" :trigger-tabindex="-1" @update:model-value="pickSort">
 										<template #trigger>
 											<b-tooltip :label="$t('Sort by')" position="is-left" type="is-dark">
-												<p :aria-label="$t('Sort by')" class="is-clickable none-line-height" role="button" tabindex="0">
-													<b-icon icon="sort"></b-icon>
-												</p>
+												<button :aria-label="$t('Sort by')" class="file-control file-sort" type="button">
+													<ArrowDownWideNarrow v-if="$store.state.order === 'desc'" :size="17" /><ArrowUpNarrowWide v-else :size="17" />
+													<span>{{ $t(sortOptions.find(option => option.sort === $store.state.sort)?.text || 'Sort by') }}</span>
+												</button>
 											</b-tooltip>
 										</template>
 										<b-dropdown-item v-for="option in sortOptions" :key="option.sort" :value="option.sort"
@@ -179,12 +182,10 @@
 											<span v-if="$store.state.sort === option.sort" class="ml-1">{{ $store.state.order === 'asc' ? '↑' : '↓' }}</span>
 										</b-dropdown-item>
 									</b-dropdown>
-									<b-tooltip :label="$t('Change View')" position="is-left" type="is-dark">
-										<p :aria-label="$t('Change View')" class="is-clickable none-line-height" role="button" tabindex="0"
-											@click="changeView" @keydown.enter.prevent="changeView" @keydown.space.prevent="changeView">
-											<b-icon :icon="viewIcon"></b-icon>
-										</p>
-									</b-tooltip>
+									<div class="file-views" role="group" :aria-label="$t('Change View')">
+										<button class="file-control" type="button" :aria-pressed="$store.state.isViewGird" :aria-label="$t('Grid view')" :title="$t('Grid view')" @click="changeView(true)"><LayoutGrid :size="17" /></button>
+										<button class="file-control" type="button" :aria-pressed="!$store.state.isViewGird" :aria-label="$t('List view')" :title="$t('List view')" @click="changeView(false)"><List :size="19" /></button>
+									</div>
 								</div>
 							</div>
 							<!-- Tool Bar End -->
@@ -208,9 +209,14 @@
 								<component :is="listView" ref="listview" :list-data="listData" :is-loading="isLoading"
 									@change="handelListChange" @gotoFolder="getFileList" @reload="reload" @reorder="setSort"
 									@showDetailModal="showDetailModal">
-									<empty-holder v-if="isEmpty" @newFile="showNewFileModal"
+									<div v-if="search" class="files-placeholder">
+										<SearchX :size="42" :stroke-width="1.5" aria-hidden="true" />
+										<h4>{{ $t('Nothing found') }}</h4>
+										<button type="button" class="button is-dark" @click="clearSearch">{{ $t('Back') }}</button>
+									</div>
+									<empty-holder v-else-if="isEmpty" @newFile="showNewFileModal"
 										@newFolder="showNewFolderModal"></empty-holder>
-									<error-holder v-else :error="errorMsg"></error-holder>
+									<error-holder v-else :error="errorMsg" @retry="reload"></error-holder>
 								</component>
 							</div>
 							<!-- List View End -->
@@ -277,6 +283,7 @@
 <script>
 import dropRight from 'lodash/dropRight'
 import escape from 'lodash/escape'
+import { ArrowDownWideNarrow, ArrowUpNarrowWide, ChevronLeft, ChevronRight, Eye, EyeOff, FolderOpen, HardDrive, LayoutGrid, List, Maximize, Minimize, RefreshCw, SearchX, Settings2, X } from 'lucide-vue-next'
 import { nanoid } from 'nanoid'
 import { defineAsyncComponent } from 'vue'
 import NewTabButton from '@/components/basicComponents/NewTabButton.vue'
@@ -341,6 +348,22 @@ export default {
 		}
 	},
 	components: {
+		ArrowDownWideNarrow,
+		ArrowUpNarrowWide,
+		ChevronLeft,
+		ChevronRight,
+		Eye,
+		EyeOff,
+		FolderOpen,
+		HardDrive,
+		LayoutGrid,
+		List,
+		Maximize,
+		Minimize,
+		RefreshCw,
+		SearchX,
+		Settings2,
+		X,
 		NewTabButton,
 		ListView,
 		GirdView,
@@ -401,7 +424,10 @@ export default {
 			accountFolders: null,
 			currentPath: '',
 			currentPathName: '',
-			isViewGird: true,
+			expandedWindow: false,
+			previousPaths: [],
+			nextPaths: [],
+			listRequest: null,
 			showHiddenFiles: localStorage.getItem(SHOW_HIDDEN_FILES_STORAGE_KEY) === 'true',
 			sortOptions: [
 				{ sort: 'name', text: 'File name' },
@@ -419,7 +445,6 @@ export default {
 			uploaderInstance: {},
 			selectState: 'none',
 			isSelectAll: false,
-			selectLabel: {},
 			isToolbarShow: false,
 			isEmpty: true,
 			errorMsg: '',
@@ -490,14 +515,6 @@ export default {
 		canChangeHere() {
 			return canChangeIn(this.currentPath, this.accountFolders)
 		},
-		viewIcon() {
-			return this.$store.state.isViewGird
-				? 'view-grid-outline'
-				: 'format-list-bulleted'
-		},
-		hiddenFilesIcon() {
-			return this.showHiddenFiles ? 'eye-off-outline' : 'eye-outline'
-		},
 		showHiddenFilesLabel() {
 			return this.$t(this.showHiddenFiles ? 'Hide hidden files' : 'Show hidden files')
 		},
@@ -536,23 +553,14 @@ export default {
 			},
 			deep: true,
 		},
-		pageType(val) {
-			switch (val) {
-				case 'file':
-					this.$nextTick(() => {
+		pageType(val, previous) {
+			if (val === 'file') {
+				this.$nextTick(() => {
+					if (this.$refs.uploader)
 						this.beforeInit()
-					})
-
-					break
-				case 'share':
-					this.destroyedAction()
-					break
-				case 'drop':
-				case 'trash':
-					this.destroyedAction()
-					break
-				default:
-					break
+				})
+			} else if (previous === 'file') {
+				this.destroyedAction()
 			}
 		},
 		isMobile(val) {
@@ -572,7 +580,6 @@ export default {
 
 		this.isSideBarOpen = !this.isMobile
 
-		document.addEventListener('contextmenu', this.hideContextMenu)
 		document.addEventListener('keydown', this.onSearchKey)
 		this.$EventBus.$on(events.GOTO, this.onGoto)
 
@@ -601,50 +608,36 @@ export default {
 
 		beforeInit() {
 			this.setUploaderOpts()
-			// Listen to ESC button to exit preview
-			document.onkeyup = (e) => {
-				switch (e.code) {
-					case 'Escape':
-						if (this.isShowDetial) {
-							this.$refs.previewPanel.close()
-						}
-						break
-					case 'Backspace':
-						this.backLevel()
-						break
-
-					default:
-						break
-				}
-			}
-			// paste
-			document.onpaste = () => {
-				if (!this.isShowDetial && !this.isModalOpen) {
-					this.paste('overwrite')
-				}
-			}
+			document.addEventListener('contextmenu', this.hideContextMenu)
+			document.addEventListener('keyup', this.onFileKeyUp)
+			document.addEventListener('paste', this.onFilePaste)
+		},
+		onFileKeyUp(event) {
+			if (!this.active || this.pageType !== 'file')
+				return
+			if (event.code === 'Escape' && this.isShowDetial)
+				this.$refs.previewPanel?.close()
+			if (event.code === 'Backspace' && !event.target?.closest?.('input, textarea, [contenteditable]'))
+				this.backLevel()
+		},
+		onFilePaste(event) {
+			if (this.active && this.pageType === 'file' && !this.isShowDetial && !this.isModalOpen && this.canChangeHere && !event.target?.closest?.('input, textarea, [contenteditable]'))
+				this.paste('overwrite')
 		},
 
 		destroyedAction() {
-			if (this.pageType == 'file') {
-				this.uploaderInstance.off('fileSuccess')
-				this.uploaderInstance.off('fileError')
-				this.uploaderInstance.off('fileProgress')
-				this.uploaderInstance.off('dragleave')
-				this.uploaderInstance.off('dragover')
-				this.uploaderInstance.off('uploadStart')
-
-				this.$store.commit('SET_OPERATE_OBJECT', null)
-				document.onpaste = null
-				document.onkeyup = null
+			this.listRequest = null
+			this.isLoading = false
+			if (this.uploaderInstance?.off) {
+				for (const event of ['fileAdded', 'dragover', 'uploadStart', 'complete'])
+					this.uploaderInstance.off(event)
+				this.uploaderInstance = null
 			}
+			if (this.isUnmounted)
+				this.$store.commit('SET_OPERATE_OBJECT', null)
+			document.removeEventListener('paste', this.onFilePaste)
+			document.removeEventListener('keyup', this.onFileKeyUp)
 			document.removeEventListener('contextmenu', this.hideContextMenu)
-			// this.uploaderInstance.off('dragover')
-			// this.uploaderInstance.off('uploadStart')
-			// document.removeEventListener('contextmenu', this.hideContextMenu)
-			// this.$store.commit('SET_OPERATE_OBJECT', null)
-			// document.onpaste = null;
-			// document.onkeyup = null;
 		},
 
 		showSharedList() {
@@ -707,8 +700,27 @@ export default {
 		 * @param {string} path
 		 * @return {*}
 		 */
-		getFileList(path) {
+		travel(direction) {
+			const [from, to] = direction < 0 ? [this.previousPaths, this.nextPaths] : [this.nextPaths, this.previousPaths]
+			if (from.length) {
+				to.push(this.currentPath)
+				this.getFileList(from.pop(), true)
+			}
+		},
+		getFileList(path, travel = false) {
+			if (!travel && this.currentPath && path !== this.currentPath) {
+				this.previousPaths.push(this.currentPath)
+				this.nextPaths = []
+			}
+			const request = Symbol('folder')
+			this.listRequest = request
+			if (path !== this.currentPath || this.search) {
+				this.listData = []
+				this.allListData = []
+				this.handelListChange(this.listData)
+			}
 			this.search = null
+			this.searchText = ''
 			this.unreadable = []
 			this.isLoading = true
 			// path = path.replace("//", "/")
@@ -718,35 +730,37 @@ export default {
 			this.$api.folder
 				.getList(path)
 				.then((res) => {
-					if (res.data.success == 200) {
-						this.isLoading = false
-						this.currentPathName = path.split('/').pop()
-						const fileList = res.data.data.content
-						this.unreadable = res.data.data.unreadable || [] // none from an older core
-						this.allListData = fileList.map((item) => {
-							return {
-								date: item.date,
-								isSelected: false,
-								is_dir: item.is_dir,
-								name: item.name,
-								path: item.path,
-								size: item.size,
-								write: item.write,
-								extensions: item.extensions,
-							}
-						})
-						this.updateVisibleList()
-						this.handelListChange(this.listData)
-						this.errorMsg = ''
-						this.isEmpty = true
-					}
+					if (this.listRequest !== request)
+						return
+					if (res.data.success != 200)
+						throw new Error(res.data.message || this.$t('Failed'))
+					this.isLoading = false
+					this.currentPathName = path.split('/').pop()
+					const fileList = res.data.data.content
+					this.unreadable = res.data.data.unreadable || [] // none from an older core
+					this.allListData = fileList.map(item => ({
+						date: item.date,
+						isSelected: false,
+						is_dir: item.is_dir,
+						name: item.name,
+						path: item.path,
+						size: item.size,
+						write: item.write,
+						extensions: item.extensions,
+					}))
+					this.updateVisibleList()
+					this.handelListChange(this.listData)
+					this.errorMsg = ''
+					this.isEmpty = true
 				})
 				.catch((error) => {
+					if (this.listRequest !== request)
+						return
 					this.isLoading = false
 					this.isEmpty = false
 					this.allListData = []
 					this.listData = []
-					this.errorMsg = error.response.data.data
+					this.errorMsg = error.response?.data?.data || error.message
 					this.handelListChange(this.listData)
 				})
 
@@ -761,8 +775,12 @@ export default {
 				return
 			}
 			const path = everywhere ? '/' : this.$store.state.currentPath
+			const request = Symbol('search')
+			this.listRequest = request
 			this.isLoading = true
 			return this.$api.file.search(path, query).then((res) => {
+				if (this.listRequest !== request)
+					return
 				const { content, truncated } = res.data.data
 				this.allListData = (content || []).map(item => ({
 					date: item.date,
@@ -780,15 +798,18 @@ export default {
 				this.errorMsg = ''
 				this.isEmpty = true
 			}).catch((error) => {
+				if (this.listRequest !== request)
+					return
 				this.$buefy.toast.open({ message: this.$t('The search failed: {error}', { error: escape(error?.response?.data?.message || error.message) }), type: 'is-danger' })
 			}).finally(() => {
-				this.isLoading = false
+				if (this.listRequest === request)
+					this.isLoading = false
 			})
 		},
 
 		clearSearch() {
 			this.searchText = ''
-			if (this.search) {
+			if (this.search || this.isLoading) {
 				this.getFileList(this.$store.state.currentPath)
 			}
 		},
@@ -799,7 +820,7 @@ export default {
 		// Ctrl+K (Cmd+K on a Mac) goes to the search while a folder is shown
 		onSearchKey(event) {
 			// a panel behind another window (Desktop mode) leaves the keys to that window
-			if (this.active === false)
+			if (this.active === false || this.isModalOpen)
 				return
 			if ((event.ctrlKey || event.metaKey) && event.key?.toLowerCase() === 'k' && this.pageType === 'file' && this.$refs.searchInput) {
 				event.preventDefault()
@@ -825,6 +846,7 @@ export default {
 					return
 				}
 				this.space = {
+					percent: Math.round(100 * used / (free + used || 1)),
 					text: this.$t('{free} free of {total}', { free: this.renderSize(free), total: this.renderSize(free + used) }),
 					title: this.$t('{used} used', { used: this.renderSize(used) }),
 				}
@@ -863,9 +885,8 @@ export default {
 				this.setSort({ sort, order: sort === 'date' ? 'desc' : 'asc' })
 		},
 
-		changeView() {
-			this.isViewGird = !this.$store.state.isViewGird
-			this.$store.commit('SET_IS_VIEW_GRID', this.isViewGird)
+		changeView(grid) {
+			this.$store.commit('SET_IS_VIEW_GRID', grid)
 		},
 
 		/**
@@ -912,6 +933,7 @@ export default {
 		 * @return {*}
 		 */
 		handleSelect(bool) {
+			this.$refs.listview.selectList = []
 			if (bool) {
 				this.listData.forEach((item, index) => {
 					item.isSelected = true
@@ -921,7 +943,6 @@ export default {
 				this.listData.forEach((item) => {
 					item.isSelected = false
 				})
-				this.$refs.listview.selectList = []
 			}
 			this.handelListChange(this.listData)
 		},
@@ -938,7 +959,6 @@ export default {
 			if (this.selectedArray.length == list.length && list.length > 0) {
 				this.selectState = 'all'
 				this.isSelectAll = true
-				this.selectLabel = { num: list.length }
 				this.isToolbarShow = true
 			} else if (
 				this.selectedArray.length < list.length
@@ -946,12 +966,10 @@ export default {
 			) {
 				this.selectState = 'part'
 				this.isSelectAll = false
-				this.selectLabel = { num: this.selectedArray.length }
 				this.isToolbarShow = true
 			} else {
 				this.selectState = 'none'
 				this.isSelectAll = false
-				this.selectLabel = { num: list.length }
 				this.isToolbarShow = false
 			}
 		},
@@ -1465,6 +1483,10 @@ export default {
 	},
 }
 </script>
+
+<style lang="scss">
+@use './files';
+</style>
 
 <style lang="scss" scoped>
 .files-search {

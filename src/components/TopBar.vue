@@ -1,37 +1,49 @@
 <template>
 	<div class="navbar top-bar is-flex is-align-items-center _fixed-height">
+		<button class="ember-brand" type="button" aria-haspopup="dialog" @click="$refs.apex.showModal()">
+			<img src="/apex.svg" alt="" width="34" height="44">
+			Apex OS
+			<span v-if="$demo" class="demo-tag" :title="$t('Demo: nothing here is real, and nothing you do leaves this browser.')">Demo</span>
+		</button>
+		<dialog ref="apex" class="apex-stage" aria-label="Apex OS" @click="$refs.apex.close()">
+			<button type="button" :aria-label="$t('Close')" autofocus><X :size="24" /></button>
+			<div class="apex-lettering" aria-hidden="true"><span>AP</span><span>EX</span></div>
+			<img src="/apex.svg#mog" alt="Apex OS">
+		</dialog>
 		<div class="navbar-brand ml-4 _fixed-height">
+			<b-dropdown :model-value="currentFont" :mobile-modal="false" :trigger-tabindex="-1"
+				class="navbar-item font-picker is-glass" position="is-bottom-left" aria-role="list" @update:model-value="setFont">
+				<template #trigger>
+					<button class="toolbar-button" type="button" :aria-label="$t('Font')" :title="$t('Font')"><CaseSensitive aria-hidden="true" /></button>
+				</template>
+				<b-dropdown-item v-for="font in fonts" :key="font.id" :value="font.id" aria-role="listitem">
+					<span :data-font="font.id">{{ font.name }}</span>
+					<b-icon v-if="currentFont === font.id" icon="check" size="is-small" />
+				</b-dropdown-item>
+			</b-dropdown>
 			<!-- SideBar Button Start -->
 			<!-- the beta dashboard has no sidebar to open (CasaOS#277): the button goes with it, on Home's condition -->
 			<div v-if="hasSidebar" id="sidebar-btn" class="is-flex is-align-items-center navbar-item">
-				<b-tooltip :active="!$store.state.isMobile"
-					:label="sidebarIconLabel"
-					position="is-right"
-					type="is-dark">
-					<div role="button" @click="showSideBar">
-						<b-icon :icon="sidebarIcon" class="picon" pack="casa" size="is-20" />
-					</div>
-				</b-tooltip>
+				<button :aria-label="sidebarIconLabel" :title="sidebarIconLabel" type="button" class="toolbar-button" @click="showSideBar">
+					<PanelLeftClose v-if="$store.state.sidebarOpen" aria-hidden="true" />
+					<PanelLeftOpen v-else aria-hidden="true" />
+				</button>
 			</div>
 			<!-- SideBar Button Start -->
 
 			<!-- Account Dropmenu Start -->
 			<b-dropdown ref="accountDrop"
+				:trigger-tabindex="-1"
+				position="is-bottom-left"
 				animation="fade1"
 				aria-role="list"
-				class="navbar-item is-glass"
+				class="navbar-item account-drop is-glass"
 				:close-on-click="true"
 				@active-change="getUserInfo">
 				<template #trigger>
-					<b-tooltip :active="!$store.state.isMobile"
-						:label="$t('Account')"
-						position="is-right"
-						type="is-dark"
-						@click="$messageBus('account_setting')">
-						<p role="button">
-							<b-icon class="picon" icon="account-outline" pack="casa" size="is-20" />
-						</p>
-					</b-tooltip>
+					<button class="toolbar-button" type="button" :title="$t('Account')" :aria-label="$t('Account')" @click="$messageBus('account_setting')">
+						<CircleUserRound aria-hidden="true" />
+					</button>
 				</template>
 
 				<b-dropdown-item :focusable="false" aria-role="menu-item" class="p-0" custom>
@@ -40,37 +52,17 @@
 			</b-dropdown>
 			<!-- Account Dropmenu End -->
 
-			<!-- Settings Dropmenu Start -->
-			<b-dropdown ref="settingsDrop"
-				animation="fade1"
-				aria-role="list"
-				class="navbar-item settings-drop is-glass"
-				@active-change="onOpen">
-				<template #trigger>
-					<b-tooltip :active="!$store.state.isMobile"
-						:label="$t('Settings')"
-						position="is-right"
-						type="is-dark"
-						@click="$messageBus('dashboardsetting')">
-						<p role="button">
-							<b-icon :class="{ 'update-icon-dot': updateInfo.need_update || moduleUpdates > 0 }"
-								class="picon"
-								icon="control-outline"
-								pack="casa"
-								size="is-20" />
-						</p>
-					</b-tooltip>
-				</template>
-
-				<b-dropdown-item :focusable="false" aria-role="menu-item" class="p-0 touch-targets" custom>
+			<button class="toolbar-button" :class="{ 'update-icon-dot': updateInfo.need_update || moduleUpdates > 0 }"
+				type="button" aria-haspopup="dialog" :title="$t('Settings')" :aria-label="$t('Settings')" @click="$messageBus('dashboardsetting'); toggleSettings()">
+				<Settings aria-hidden="true" />
+			</button>
+			<SettingsDialog ref="settingsDrop" @active-change="onOpen">
+				<div ref="settingsBody" class="settings-body">
 					<div class="_settings-head">
-						<h2 class="_title mb-2 has-text-weight-bold">
+						<h2 class="_title">
+							<Settings :size="21" aria-hidden="true" />
 							{{ $t("Settings") }}
 						</h2>
-						<!-- below 1024px the menu is a window over the page, and nothing else says how to leave it (CasaOS#420) -->
-						<button :aria-label="$t('Close')" class="close-button _settings-close" type="button" @click="closeMenu($refs.settingsDrop)">
-							<b-icon icon="close-outline" pack="casa" />
-						</button>
 						<!-- the search (CasaOS#269): the rows of every category whose label holds the words; "/" opens it -->
 						<b-input v-if="settingsCategories.length > 1" ref="settingsSearch" v-model="settingsQuery"
 							:aria-label="$t('Search settings')"
@@ -80,6 +72,15 @@
 							rounded
 							size="is-small"
 							type="search" />
+						<a class="settings-help" :title="$t('Documentation')" :aria-label="$t('Documentation')" href="https://docs.recasaos.org" rel="noopener noreferrer" target="_blank">
+							<BookOpen :size="19" aria-hidden="true" />
+						</a>
+						<a class="settings-help" :title="$t('Report an issue')" :aria-label="$t('Report an issue')" href="https://github.com/CyberBoyAyush/apex-os/issues" rel="noopener noreferrer" target="_blank">
+							<MessageSquare :size="19" aria-hidden="true" />
+						</a>
+						<button :aria-label="$t('Close')" class="close-button _settings-close" type="button" @click="$refs.settingsDrop.close()">
+							<X :size="20" aria-hidden="true" />
+						</button>
 					</div>
 
 					<!-- Rows: one line (_box) or a title line with lines under it. The
@@ -169,6 +170,15 @@
 												</div>
 											</div>
 											<!-- Appearance End -->
+											<div class="is-flex is-align-items-center _row _box" :class="{ 'is-out': settingsRowOut('font') }">
+												<div class="is-flex is-align-items-center is-flex-grow-1 _is-normal">
+													<b-icon class="mr-1 ml-2" icon="format-font" size="is-20" />
+													{{ $t('Font') }}
+												</div>
+												<b-select :model-value="currentFont" :aria-label="$t('Font')" class="set-select" size="is-small" @update:model-value="setFont">
+													<option v-for="font in fonts" :key="font.id" :value="font.id">{{ font.name }}</option>
+												</b-select>
+											</div>
 
 											<!-- Background Start -->
 											<div
@@ -208,49 +218,6 @@
 												</div>
 											</div>
 											<!-- Search Engine Switch End  -->
-
-											<!-- Search Engine Start -->
-											<div v-if="barData.search_switch"
-												class="is-flex is-align-items-center _row _box" :class="{ 'is-out': settingsRowOut('searchEngine') }">
-												<div class="is-flex is-align-items-center is-flex-grow-1 _is-normal">
-													<b-icon class="mr-1 ml-2" icon="search-outline" pack="casa" size="is-20" />
-													{{ $t("Search Engine") }}
-												</div>
-												<div>
-													<b-field>
-														<b-select v-model="barData.search_engine"
-															class="set-select"
-															size="is-small"
-															@update:model-value="saveData">
-															<option v-for="item in searchEngines" :key="item.name" :value="item.url">
-																{{ item.name }}
-															</option>
-														</b-select>
-													</b-field>
-												</div>
-											</div>
-											<!-- Search Engine End -->
-
-											<!--  Recommended modules Switch Start  -->
-											<div
-												class="is-flex is-align-items-center _row _box" :class="{ 'is-out': settingsRowOut('recommended') }">
-												<div class="is-flex is-align-items-center is-flex-grow-1 _is-normal">
-													<b-icon class="mr-1 ml-2"
-														icon="display-applications-outline"
-														pack="casa"
-														size="is-20" />
-													{{ $t("Show Recommended Apps") }}
-												</div>
-												<div>
-													<b-field>
-														<b-switch v-model="barData.recommend_switch"
-															class="is-flex-direction-row-reverse mr-0 _small"
-															type="is-dark"
-															@update:model-value="saveData" />
-													</b-field>
-												</div>
-											</div>
-											<!-- Recommended modules Switch End  -->
 
 											<!--  Show other Docker container app(s) Switch Start  -->
 											<div v-if="$store.state.notImportList.length > 0"
@@ -1123,6 +1090,7 @@
 										</div>
 									</div>
 								</div>
+								<FeedTicker v-if="!settingsSearching && $store.getters.isAdmin && $store.state.dashboardStyle !== 'desktop'" inline />
 							</section>
 						</div>
 					</div>
@@ -1146,39 +1114,29 @@
 						</div>
 					</div>
 					<!-- Restart or Shutdown End -->
-				</b-dropdown-item>
-			</b-dropdown>
-			<!-- Settings Dropmenu End -->
+				</div>
+			</SettingsDialog>
 
 			<!-- Terminal  Start -->
-			<div v-if="$store.getters.canWrite && !$demo" class="is-flex is-align-items-center ml-3 _fixed-height" @click="showTerminalPanel">
-				<b-tooltip :active="!$store.state.isMobile"
-					:label="$t('Terminal & Logs')"
-					position="is-right"
-					style="height: 1.25rem"
-					type="is-dark">
-					<b-icon class="picon" icon="terminal-outline" pack="casa" size="is-20" />
-				</b-tooltip>
-			</div>
+			<button v-if="$store.getters.canWrite && !$demo" class="toolbar-button" type="button" :title="$t('Terminal & Logs')"
+				:aria-label="$t('Terminal & Logs')" @click="showTerminalPanel">
+				<SquareTerminal aria-hidden="true" />
+			</button>
 			<!-- Terminal  End -->
 
 			<!-- System support badge Start: the end of the system's support, and the way to its upgrade -->
 			<button v-if="osSupportBadge"
 				:class="`is-${osSupportBadge.tone}`"
+				:title="$t(osSupportBadge.label, { date: osSupportBadge.date })"
 				aria-haspopup="dialog"
 				class="os-support-badge ml-3"
 				type="button"
 				@click="showOsSupport">
-				<b-icon :icon="osSupportBadge.icon" size="is-small" />
+				<Info v-if="osSupportBadge.tone === 'neutral'" aria-hidden="true" />
+				<b-icon v-else :icon="osSupportBadge.icon" size="is-small" />
 				<span>{{ $t(osSupportBadge.label, { date: osSupportBadge.date }) }}</span>
 			</button>
 			<!-- System support badge End -->
-		</div>
-
-		<div class="navbar-menu">
-			<div class="navbar-end mr-3">
-				<!-- <b-icon pack="far" icon="comment-alt"></b-icon> -->
-			</div>
 		</div>
 
 		<b-modal v-model="showPower" :can-cancel="false" class="_modal" scroll="clip" width="20rem">
@@ -1209,10 +1167,12 @@
 
 <script>
 import escape from 'lodash/escape'
+import { BookOpen, CaseSensitive, CircleUserRound, Info, MessageSquare, PanelLeftClose, PanelLeftOpen, Settings, SquareTerminal, X } from 'lucide-vue-next'
 import { defineAsyncComponent } from 'vue'
 import messages from '@/assets/lang'
 import { currentToken, keepUser, signedInAs } from '@/desktop/signedIn'
 import events from '@/events/events'
+import { currentFont, fonts, setFont } from '@/mixins/app/fontPreference'
 import { readThemePreference, setThemePreference } from '@/mixins/app/themePreference'
 import { mixin } from '@/mixins/mixin'
 import { knownLanguage } from '@/plugins/language'
@@ -1223,6 +1183,7 @@ import AccountPanel from './account/AccountPanel.vue'
 import ApiWidgetEditor from './apiWidgets/ApiWidgetEditor.vue'
 import { exportWidget, readImport } from './apiWidgets/share'
 import DashboardStyleRow from './dashboard/DashboardStyleRow.vue'
+import FeedTicker from './FeedTicker.vue'
 import { opensFullScreen, setOpensFullScreen } from './logsAndTerminal/terminalLogin'
 import TerminalPanel from './logsAndTerminal/TerminalPanel.vue'
 import AlertsModal from './settings/AlertsModal.vue'
@@ -1247,6 +1208,7 @@ import PortPanel from './settings/PortPanel.vue'
 import RegistriesModal from './settings/RegistriesModal.vue'
 import { focusSettingsReturn, leaveSettings, openFromSettings } from './settings/reopen'
 import { opensSettingsSearch, settingsRowsMatching } from './settings/search'
+import SettingsDialog from './settings/SettingsDialog.vue'
 import SystemPackageUpdateModal from './settings/SystemPackageUpdateModal.vue'
 import TelemetryPreviewModal from './settings/TelemetryPreviewModal.vue'
 import UpdateModal from './settings/UpdateModal.vue'
@@ -1258,6 +1220,18 @@ export default {
 	name: 'TopBar',
 	components: {
 		AccountPanel,
+		CaseSensitive,
+		CircleUserRound,
+		Info,
+		MessageSquare,
+		PanelLeftClose,
+		PanelLeftOpen,
+		Settings,
+		SettingsDialog,
+		SquareTerminal,
+		X,
+		BookOpen,
+		FeedTicker,
 		DashboardStyleRow,
 	},
 	mixins: [mixin],
@@ -1277,7 +1251,7 @@ export default {
 				lang: this.getInitLang(),
 				search_engine: 'https://duckduckgo.com/?q=',
 				search_switch: true,
-				recommend_switch: true,
+				recommend_switch: false,
 				shortcuts_switch: false, // Not used
 				widgets_switch: false, // Not used
 				existing_apps_switch: true,
@@ -1355,18 +1329,12 @@ export default {
 			// Appearance: kept in localStorage, never in barData - the login page
 			// needs it before any user exists, and the server copy would overwrite it.
 			theme: readThemePreference(),
+			currentFont,
+			fonts,
 			themes: [
 				{ value: 'light', label: 'Light' },
 				{ value: 'dark', label: 'Dark' },
 				{ value: 'system', label: 'Follow the system' },
-			],
-			// Search Engine Sets
-			searchEngines: [
-				{ url: 'https://duckduckgo.com/?q=', name: 'DuckDuckGo' },
-				{ url: 'https://www.google.com/search?q=', name: 'Google' },
-				{ url: 'https://www.bing.com/search?q=', name: 'Bing' },
-				{ url: 'https://www.startpage.com/do/search?cat=web&pl=chrome&query=', name: 'StartPage' },
-				{ url: 'https://search.brave.com/search?source=web&q=', name: 'Brave' },
 			],
 			restart: 'Restart',
 			shutdown: 'Shutdown',
@@ -1408,9 +1376,6 @@ export default {
 		},
 		readsAModule() {
 			return readsAModule(this.$store.getters)
-		},
-		sidebarIcon() {
-			return this.$store.state.sidebarOpen ? 'close-outline' : 'menu-outline'
 		},
 		sidebarIconLabel() {
 			return this.$store.state.sidebarOpen ? 'Hide Sidebar' : 'Show SideBar'
@@ -1454,7 +1419,7 @@ export default {
 		// rows hidden by their own condition (a feature the box lacks) are not in the page: count those shown
 		settingsQuery(query) {
 			this.$nextTick(() => {
-				this.settingsEmptyFor = this.$el.querySelector('._settings-section > :not(.is-out)') ? null : query
+				this.settingsEmptyFor = this.$refs.settingsBody?.querySelector('._settings-section > :not(.is-out)') ? null : query
 			})
 		},
 		// the role confirmed after the first render (nothing stored): the box's state is asked then
@@ -1474,16 +1439,6 @@ export default {
 			},
 			deep: true,
 		},
-		'barData.search_engine': {
-			handler(val, oldValue) {
-				if (val === oldValue) {
-					return
-				}
-				this.$messageBus('dashboardsetting_searchengine', val.toString())
-				this.$store.commit('SET_SEARCH_ENGINE', val)
-			},
-			deep: true,
-		},
 		'barData.search_switch': {
 			handler(val, oldValue) {
 				if (val === oldValue) {
@@ -1495,12 +1450,6 @@ export default {
 			deep: true,
 		},
 
-		'barData.recommend_switch': {
-			handler(val) {
-				this.$store.commit('SET_RECOMMEND_SWITCH', val)
-			},
-			deep: true,
-		},
 		initBarData(val) {
 			this.barData = val
 		},
@@ -1533,6 +1482,7 @@ export default {
 	},
 
 	methods: {
+		setFont,
 		// by its Close button: the button goes with the menu, so the focus goes back to what opened it
 		closeMenu(menu) {
 			menu.toggle()
@@ -1651,7 +1601,7 @@ export default {
 			event.preventDefault()
 			const id = this.settingsCategories[(to + last + 1) % (last + 1)].id
 			this.openSettingsCategory(id)
-			this.$nextTick(() => this.$el.querySelector(`[data-settings-tab="${id}"]`)?.focus())
+			this.$nextTick(() => this.$refs.settingsBody.querySelector(`[data-settings-tab="${id}"]`)?.focus())
 		},
 
 		onOpen(isOpen) {
@@ -2198,8 +2148,14 @@ export default {
 			}, { escape: true })
 		},
 		showChangeWallpaperModal() {
-			this.$EventBus.$emit(events.SHOW_CHANGE_WALLPAPER_MODAL)
-			this.$refs.settingsDrop.toggle()
+			openFromSettings(this, {
+				component: defineAsyncComponent(() => import('./wallpaper/WallpaperModal.vue')),
+				hasModalCard: true,
+				trapFocus: true,
+				canCancel: ['escape'],
+				scroll: 'keep',
+				animation: 'zoom-in',
+			})
 		},
 
 		/*************************************************
@@ -2628,11 +2584,64 @@ export default {
 	height: 2.5rem;
 }
 
-// The panel (CasaOS#269): the categories on the left, the open one on the right, its groups of rows
-// as cards side by side. Below 1024px Buefy shows the menu as a modal: the list of categories comes
-// first and a category opens over it, with a way back.
+// The dialog owns its scroll areas so search, close and power stay reachable on short screens.
+.modal.settings-dialog > .modal-content {
+	width: min(72rem, 96vw);
+	max-height: none;
+	margin: 0;
+	overflow: visible;
+}
+
+.settings-window {
+	color: var(--casa-text);
+	background: var(--casa-surface);
+	box-shadow: 0 24px 100px #0008;
+	border-radius: 1.3rem;
+	overflow: hidden;
+	font-size: 0.875rem;
+	text-align: left;
+
+	.settings-body {
+		display: flex;
+		flex-direction: column;
+		height: min(44rem, 92vh);
+		height: min(44rem, 92dvh);
+	}
+
+	._settings-head, ._footer {
+		flex: none;
+		background: var(--casa-surface-head);
+		border: none;
+		margin: 0 !important;
+	}
+
+	._settings-section { border: none; }
+	._settings-tab { padding: 0.8rem 0.65rem; border-radius: 12px; }
+	._settings-tab.is-active {
+		._settings-tab-name, ._settings-tab-tile .icon { color: var(--casa-accent); }
+	}
+	._settings-category-title { font-weight: 650; font-size: 1.25rem; letter-spacing: -0.04em; }
+	._settings-group { margin-top: 1.3rem; }
+	._settings-nav, ._settings-content {
+		min-width: 0;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		padding: clamp(0.6rem, 1.6vw, 1.25rem);
+	}
+	._settings-nav { background: var(--casa-surface-head); padding: 0.75rem; }
+	._settings-content { padding-bottom: 1.5rem; }
+	._settings-content ._row { padding-block: 0.85rem; }
+	._settings-card ._box { flex-wrap: wrap; row-gap: 0.5rem; }
+	._settings-card ._box > ._is-normal { flex-basis: 7rem; }
+	._settings-card ._box > :last-child { margin-left: auto; max-width: 100%; }
+	:focus-visible { outline: 2px solid var(--casa-focus-ring); outline-offset: 2px; }
+}
+
 ._settings-panel {
 	display: grid;
+	flex: 1;
+	min-height: 0;
+	grid-template-rows: minmax(0, 1fr);
 	grid-template-columns: minmax(0, 1fr);
 }
 
@@ -2791,7 +2800,7 @@ export default {
 	min-height: 2.5rem;
 }
 
-._settings-close.close-button {
+.account-panel ._settings-close.close-button {
 	display: none;
 }
 
@@ -2799,18 +2808,43 @@ export default {
 ._settings-head {
 	display: flex;
 	align-items: center;
-	gap: 1rem;
-	border-bottom: 1px solid var(--casa-divider);
+	gap: 0.75rem;
+	padding: 1rem 1.25rem;
 
 	._title {
+		display: flex;
+		align-items: center;
+		gap: 0.65rem;
 		flex: 0 0 auto;
+		padding: 0;
+		margin-right: auto;
+		font-size: 1.15rem;
+		font-weight: 650;
+		letter-spacing: -0.04em;
 		border-bottom: 0;
+		svg { color: var(--casa-accent); }
+	}
+
+	.settings-help, ._settings-close.close-button {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 2.5rem;
+		height: 2.5rem;
+		border-radius: 50%;
+		border: 0;
+		background: var(--casa-hover-tint);
+		color: var(--casa-text);
+		cursor: pointer;
+		&:hover { background: var(--casa-active); }
 	}
 }
 
 ._settings-search {
 	flex: 0 1 22rem;
-	margin: 0.75rem 1.25rem 0.5rem auto;
+	margin: 0;
+	.input.is-small { height: 2.5rem; font-size: 0.875rem; }
+	.input ~ .icon.is-left { height: 2.5rem; }
 }
 
 // On a phone or a touch screen .touch-targets grows the field to 44 px; the small icon and text grow
@@ -2857,23 +2891,9 @@ export default {
 	}
 }
 
-@media screen and (min-width: 1024px) {
-	// one height for every category, so the panel does not jump from one to another
+@media screen and (min-width: 769px) {
 	._settings-panel.has-nav {
-		grid-template-columns: 15rem minmax(0, 1fr);
-		height: min(36rem, calc(100vh - 13rem));
-
-		._settings-nav {
-			// overflow-y alone makes the other axis scroll too, and the vertical bar takes its width from the
-			// rows: the list never scrolls sideways (CasaOS#342)
-			overflow-x: hidden;
-			overflow-y: auto;
-			border-right: 1px solid var(--casa-divider);
-		}
-
-		._settings-content {
-			overflow-y: auto;
-		}
+		grid-template-columns: clamp(15rem, 26vw, 17rem) minmax(0, 1fr);
 	}
 
 	._settings-back,
@@ -2882,7 +2902,7 @@ export default {
 	}
 }
 
-@media screen and (max-width: 1023px) {
+@media screen and (max-width: 768px) {
 	// a search shows its results in place of the list, and the list again once it is cleared
 	._settings-panel.has-nav:not(.is-in):not(.is-searching) ._settings-content,
 	._settings-panel.is-in ._settings-nav,
@@ -2896,14 +2916,19 @@ export default {
 
 	._settings-head {
 		flex-wrap: wrap;
+		padding: 0.7rem 1rem;
+		gap: 0.5rem;
 	}
 
-	._settings-head ._settings-close {
-		display: flex;
-		margin-left: auto;
-		margin-right: 0.5rem;
+	._settings-search {
+		order: 1;
+		flex: 1 1 100%;
 	}
+	._settings-tab-chevron { color: var(--casa-text-muted); }
+	.settings-window ._settings-back { min-height: 2.5rem; }
+}
 
+@media screen and (max-width: 1023px) {
 	// in the corner, where Settings has its own: the head wraps on a phone and would carry it along
 	.account-panel .modal-card-head {
 		position: relative;
@@ -2932,14 +2957,6 @@ export default {
 		}
 	}
 
-	._settings-search {
-		flex: 1 1 100%;
-		margin: 0 1rem 0.75rem;
-	}
-
-	._settings-tab-chevron {
-		color: var(--casa-text-muted);
-	}
 }
 
 ._footer {
@@ -3052,14 +3069,10 @@ export default {
 			}
 		}
 
-		// only the settings panel is wide on a PC; the Account menu keeps its own width (#106)
-		.settings-drop .dropdown-menu {
-			@media screen and (min-width: 1024px) {
-				width: min(72rem, calc(100vw - 5.5rem));
-			}
-		}
 	}
+}
 
+.top-bar, .settings-window {
 	.set-select {
 		.select {
 			&::after {
@@ -3088,7 +3101,7 @@ export default {
 
 	// a label keeps its distance from its control: the widest row sets the
 	// panel's width, and would otherwise run into its switch
-	.dropdown-item ._is-normal.is-flex-grow-1 {
+	:is(.dropdown-item, ._settings-card) ._is-normal.is-flex-grow-1 {
 		padding-right: 1rem;
 	}
 

@@ -1,6 +1,7 @@
 <template>
 	<div>
-		<div :class="{ active }" class="is-flex list-item new-list-item" @click.prevent="$emit('open')">
+		<div :class="{ active }" class="is-flex list-item new-list-item" role="button" tabindex="0"
+			@keydown.enter.prevent="$emit('open')" @keydown.space.prevent="$emit('open')" @click.prevent="$emit('open')">
 			<div class="cover mr-2 is-flex-shrink-0 is-flex is-align-items-center none-click">
 				<b-icon icon="trash-outline" pack="casa"></b-icon>
 			</div>

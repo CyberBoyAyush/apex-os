@@ -38,7 +38,7 @@
 	$cyan: hsl(207, 61%, 53%),
 	$blue: hsl(229, 53%, 53%),
 	$red: hsl(348, 86%, 61%),
-	$family-sans-serif: (BrittiSans, -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", "Noto Sans", "Noto Sans CJK SC", "Microsoft YaHei", "PingFang SC", "微软雅黑", sans-serif),
+	$family-sans-serif: ("JetBrains Mono Variable", "SFMono-Regular", Consolas, "Noto Sans CJK SC", monospace),
 	// 1304px + 2 * $gap, as this app has always defined it. Bulma 1's own
 	// default is 1344px + 2 * $gap.
 	$fullhd: 1368px

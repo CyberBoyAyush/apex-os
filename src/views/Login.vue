@@ -1,16 +1,13 @@
 <template>
-	<!-- The new login page (beta, opt-in in the settings menu): one card over the
-		wallpaper, the greeting top left, the logo on the right, the form at the
-		bottom with the arrow beside it; on a phone a column. Same sign-in, 2FA
-		and messages as the classic page below. -->
+	<!-- Same sign-in, 2FA and messages as the classic page below. -->
 	<div v-if="loginStyle === 'beta'" id="login-page" class="login-beta">
 		<div class="login-card">
 			<h1 class="login-greeting">
-				{{ $t('Welcome back to ReCasaOS') }}
+				{{ $t('Welcome back to ReCasaOS').replace('ReCasaOS', 'Apex OS') }}
 			</h1>
 
 			<div class="login-logo">
-				<img :src="$asset('/img/logo/casa-dark.svg')" alt="ReCasaOS">
+				<img src="/apex.svg" alt="Apex OS">
 			</div>
 
 			<div class="login-form">
@@ -46,7 +43,7 @@
 						<b-checkbox v-if="!endsWithBrowser" v-model="keepSignedIn" :disabled="signingIn" class="keep-signed-in">{{ $t('Keep me signed in on this device') }}</b-checkbox>
 					</div>
 					<b-button :aria-label="$t('Login')" :disabled="!username || !(recoveryLogin ? recoveryCode : password)" :loading="signingIn" :title="$t('Login')"
-						class="login-go" icon-left="chevron-right" rounded @click="handleSubmit(submit)" />
+						class="login-go" icon-right="arrow-right" @click="handleSubmit(submit)">{{ $t('Login') }}</b-button>
 				</VeeForm>
 
 				<div v-else class="login-row">
@@ -62,7 +59,7 @@
 						<a class="is-size-7 login-link" @click="cancelPreAuth">{{ $t('Back') }}</a>
 					</div>
 					<b-button :aria-label="$t('Verify')" :disabled="!code" :loading="signingIn" :title="$t('Verify')"
-						class="login-go" icon-left="chevron-right" rounded @click="verify" />
+						class="login-go" icon-right="arrow-right" @click="verify">{{ $t('Verify') }}</b-button>
 				</div>
 
 				<a v-if="!preAuth && !newCodes" class="is-size-7 login-link recovery-toggle" href="#" @click.prevent="toggleRecoveryLogin">{{ recoveryLogin ? $t('Use your password instead') : $t('Sign in with a recovery code') }}</a>
@@ -392,9 +389,16 @@ export default {
 
 <style lang="scss">
 #login-page {
+	--login-accent: #ff883f;
+	--login-accent-ink: #151515;
 	height: calc(100% - 5.5rem);
 	position: relative;
 	z-index: 500;
+
+	.b-checkbox.checkbox input[type=checkbox]:checked + .check {
+		background-color: var(--login-accent);
+		border-color: var(--login-accent);
+	}
 
 	// the card of the windows and of the beta sign-in page, on the wallpaper
 	.login-panel {
@@ -419,6 +423,15 @@ export default {
 			border-color: var(--casa-border-strong);
 		}
 
+		.button.is-primary {
+			background: var(--login-accent);
+			color: var(--login-accent-ink);
+			min-height: 2.75rem;
+			font-weight: 600;
+		}
+		a, .control.has-icons-right .icon.is-right {
+			color: var(--casa-text-muted);
+		}
 		&.step1 {
 			padding: 2.5rem 3.5rem;
 		}
@@ -469,92 +482,77 @@ export default {
 </style>
 
 <style lang="scss">
-// The new login page (beta). Colours are the theme tokens, so the dark theme
-// is dark here too; the accent is ReCasaOS's green with its dark ink in both.
+// Both themes use dark text on the orange login action.
 #login-page.login-beta {
-	--login-accent: #bef500;
-	--login-accent-ink: #151515;
-
 	position: relative;
 	z-index: 500;
 	display: flex;
 	height: 100%;
-	padding: 2rem;
+	padding: 1rem;
 	// a phone's keyboard takes half the screen: the card scrolls, never hides
 	overflow-y: auto;
 
 	.login-card {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) auto;
-		grid-template-rows: auto 1fr auto;
-		column-gap: 2rem;
+		display: flex;
+		flex-direction: column;
 		// in the middle when it fits, from the top when it does not
 		margin: auto;
-		width: 798px;
+		width: 28rem;
 		max-width: 100%;
-		min-height: 486px;
-		padding: 2.5rem;
+		padding: clamp(1.25rem, 6vw, 2.25rem);
 		color: var(--casa-text);
 		background: var(--casa-surface);
 		border: 1px solid var(--casa-border-faint);
-		border-radius: 14px;
-		box-shadow: 0 16px 48px rgba(0, 0, 0, 0.18);
+		border-radius: 1.5rem;
+		box-shadow: 0 24px 72px rgba(0, 0, 0, 0.32);
 	}
 
 	.login-greeting {
-		grid-column: 1;
-		grid-row: 1;
-		max-width: 15em;
-		font-size: 1.875rem;
-		font-weight: 400;
+		text-align: center;
+		text-wrap: balance;
+		font-size: clamp(1.25rem, 5.5vw, 1.5rem);
+		font-weight: 650;
+		letter-spacing: -0.035em;
 		line-height: 1.2;
 		color: var(--casa-text);
 	}
 
 	.login-logo {
-		grid-column: 2;
-		grid-row: 1 / 3;
-		align-self: start;
-		margin: 2.75rem 3.25rem 0 0;
+		order: -1;
+		margin: 0 auto 1.125rem;
 
 		img {
 			display: block;
-			width: 8.5rem;
-			height: 8.5rem;
-			// the mark's own corners (180 of 1024)
-			border-radius: 17.6%;
+			width: 5rem;
+			height: 6.25rem;
+			object-fit: contain;
 		}
 	}
 
 	.login-form {
-		grid-column: 1 / 3;
-		grid-row: 3;
-		margin-top: 2rem;
+		margin-top: 1.75rem;
 	}
 
-	// the fields on the left, the arrow at the bottom right
 	.login-row {
 		display: flex;
-		align-items: flex-end;
-		justify-content: space-between;
-		gap: 1rem;
+		flex-direction: column;
+		gap: 1.25rem;
 	}
 
 	.login-fields {
 		display: flex;
 		flex-direction: column;
 		gap: 1rem;
-		width: 15rem;
+		width: 100%;
 		min-width: 0;
 
-		// room for a field's message under it
+		// Reserve one validation line so blur cannot move the next click target.
 		&.login-credentials {
-			gap: 2.5rem;
+			gap: 0.375rem;
+			> .field { min-height: 4.5rem; }
 		}
 
-		// closer to the password than the room a message needs
 		.keep-signed-in {
-			margin-top: -1.5rem;
 			font-size: 0.875rem;
 		}
 
@@ -564,14 +562,14 @@ export default {
 		}
 
 		.input {
-			height: 2.25rem;
-			padding-left: 0.6rem;
+			height: 2.875rem;
+			padding-left: 0.875rem;
 			// 16px: below that a phone zooms the page in when the field gets the focus
 			font-size: 1rem;
 			color: var(--casa-text);
-			background: var(--casa-surface);
-			border: 1px solid var(--casa-border-strong);
-			border-radius: 0.5rem;
+			background: color-mix(in srgb, var(--casa-text) 6%, var(--casa-surface));
+			border: 1px solid transparent;
+			border-radius: 0.75rem;
 			box-shadow: none;
 
 			&::placeholder {
@@ -579,28 +577,28 @@ export default {
 			}
 
 			&:focus {
-				border-color: var(--casa-text-muted);
-				box-shadow: 0 0 0 2px rgba(190, 245, 0, 0.55);
+				border-color: var(--login-accent);
+				box-shadow: 0 0 0 3px rgba(255, 136, 63, 0.14);
 			}
 		}
 
 		.control.has-icons-right .icon {
-			height: 2.25rem;
+			height: 2.875rem;
 			color: var(--casa-text-muted) !important;
 		}
 
 		.help {
-			position: absolute;
-			top: 100%;
-			margin-top: 0.5rem;
+			margin-top: 0.125rem;
 			font-size: 0.75rem;
 		}
 	}
 
 	.login-go {
 		flex: none;
-		width: 3.5rem;
-		height: 3.5rem;
+		width: 100%;
+		height: 2.875rem;
+		border-radius: 0.75rem;
+		font-weight: 650;
 		padding: 0;
 		color: var(--login-accent-ink);
 		background: var(--login-accent);
@@ -613,7 +611,7 @@ export default {
 		}
 
 		&[disabled] {
-			opacity: 0.6;
+			opacity: 0.78;
 			background: var(--login-accent);
 		}
 
@@ -631,6 +629,9 @@ export default {
 	.login-form > .recovery-toggle {
 		display: block;
 		width: fit-content;
+		margin: 0.625rem auto 0;
+		padding: 0.5rem 0;
+		&:hover { color: var(--casa-text); }
 	}
 
 	.login-error {
@@ -638,54 +639,5 @@ export default {
 		// the text never runs under the close button
 		padding-right: 3rem;
 	}
-}
-
-// a phone or a narrow window: one column, the logo first, the fields the
-// whole width with the arrow beside them
-@media screen and (max-width: 768px) {
-	#login-page.login-beta {
-		padding: 1rem;
-
-		.login-card {
-			grid-template-columns: minmax(0, 1fr);
-			grid-template-rows: auto auto auto;
-			row-gap: 1.25rem;
-			width: 100%;
-			min-height: 0;
-			padding: 1.75rem 1.25rem;
-		}
-
-		.login-logo {
-			grid-column: 1;
-			grid-row: 1;
-			margin: 0;
-
-			img {
-				width: 4.5rem;
-				height: 4.5rem;
-			}
-		}
-
-		.login-greeting {
-			grid-row: 2;
-			font-size: 1.625rem;
-		}
-
-		.login-form {
-			grid-column: 1;
-			grid-row: 3;
-			margin-top: 1rem;
-		}
-
-		.login-fields {
-			flex: 1;
-			width: auto;
-		}
-	}
-}
-
-// the dark mark on the dark card: a hairline keeps its edge
-html[data-theme='dark'] #login-page.login-beta .login-logo img {
-	box-shadow: 0 0 0 1px var(--casa-border-strong);
 }
 </style>

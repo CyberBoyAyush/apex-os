@@ -17,11 +17,9 @@
  * @FilePath: /CasaOS-UI/src/components/filebrowser/components/ActionButton.vue
 -->
 <template>
-	<div class="action-btn" @click.stop="$emit('click', $event)">
-		<p role="button">
-			<b-icon custom-size="mdi-18px" icon="dots-horizontal" />
-		</p>
-	</div>
+	<button type="button" :aria-label="$t('More')" class="action-btn" @click.stop="$emit('click', $event)">
+		<b-icon custom-size="mdi-18px" icon="dots-horizontal" />
+	</button>
 </template>
 
 <script>

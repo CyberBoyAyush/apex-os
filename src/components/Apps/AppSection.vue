@@ -21,7 +21,7 @@
 		</template>
 
 		<!-- Favorites (beta dashboard): the apps pinned from a card's menu, above the whole list -->
-		<template v-if="compact && favoriteApps.length > 0">
+		<template v-if="compact && !query && favoriteApps.length > 0">
 			<div class="is-flex is-align-items-center mb-4">
 				<app-section-title-tip id="appTitleFavorites"
 					class="is-flex-grow-1 has-text-sub-04"
@@ -59,14 +59,19 @@
 			<app-section-title-tip id="appTitle1"
 				class="is-flex-grow-1 has-text-sub-04"
 				:label="draggable ? 'Drag icons to sort.' : ''"
-				title="Apps">
+				title="My apps">
 			</app-section-title-tip>
 
+			<label v-if="$store.state.searchEngineSwitch" class="installed-search">
+				<SearchIcon :size="16" aria-hidden="true" />
+				<input v-model="appSearch" :aria-label="$t('Search apps')" :placeholder="$t('Search apps')" type="search" autocomplete="off" @keydown.esc="appSearch = ''">
+			</label>
 			<!-- beta dashboard: which apps to show; the order can only be changed on the whole list -->
 			<div v-if="compact" class="filters mr-3" role="group">
 				<button v-for="option in filterOptions"
 					:key="option.id"
 					:class="{ 'is-active': filter === option.id }"
+					:aria-pressed="filter === option.id"
 					class="filter-chip"
 					type="button"
 					@click="filter = option.id">
@@ -79,7 +84,7 @@
 			<b-dropdown v-if="compact" v-model="sort" animation="fade1" aria-role="list" class="file-dropdown app-sort is-glass mr-3" data-app-sort position="is-bottom-left">
 				<template #trigger>
 					<button :aria-label="$t('Sort by')" :class="{ 'is-sorted': sort !== 'custom' }" class="filter-chip sort-chip" data-app-sort-trigger type="button">
-						<b-icon custom-size="mdi-14px" icon="sort" />
+						<ArrowDownWideNarrow :size="16" aria-hidden="true" />
 						{{ $t(sortLabels[sort]) }}
 					</button>
 				</template>
@@ -93,10 +98,9 @@
 
 			<b-dropdown v-if="$store.getters.canWrite" animation="fade1" aria-role="menu" class="file-dropdown is-glass" position="is-bottom-left">
 				<template #trigger>
-					<b-icon class="polymorphic is-clickable has-text-grey-100"
-						icon="plus-outline"
-						pack="casa"
-						size="is-24"></b-icon>
+					<button type="button" class="app-add" :aria-label="$t('Add')">
+						<Plus :size="21" aria-hidden="true" />
+					</button>
 				</template>
 				<b-dropdown-item aria-role="menuitem" @click="showInstall(0, 'custom')">
 					{{ $t('Custom Install APP') }}
@@ -116,6 +120,13 @@
 			</b-dropdown>
 		</div>
 		<!-- Title Bar End -->
+		<div v-if="!isLoading && !gridList.length && !groupsShown && (query || filter !== 'all' || !hiddenApps.length)" class="app-empty" role="status">
+			<SearchIcon v-if="query" :size="20" aria-hidden="true" />
+			<PackageOpen v-else :size="20" aria-hidden="true" />
+			<span>{{ $t(query || filter !== 'all' ? 'No app matches' : 'No apps installed yet') }}</span>
+			<button v-if="query || filter !== 'all'" type="button" @click="appSearch = ''; filter = 'all'">{{ $t('Clear') }}</button>
+			<button v-else-if="canWrite" type="button" @click="showInstall()">{{ $t('Open App Store') }}</button>
+		</div>
 
 		<!-- CasaOS#327: the account's own groups, above the apps in no group; on the whole list in its own order only, as the drag -->
 		<template v-if="groupsShown">
@@ -257,6 +268,7 @@ import escape from 'lodash/escape'
 import isEqual from 'lodash/isEqual'
 import last from 'lodash/last'
 import xor from 'lodash/xor'
+import { ArrowDownWideNarrow, PackageOpen, Plus, Search as SearchIcon } from 'lucide-vue-next'
 import { defineAsyncComponent, reactive } from 'vue'
 import draggable from 'vuedraggable'
 import { AI_ACCESS_APP_NAME, aiAccessApplication, forgetAIAccess, hasAIAccess } from '@/components/AIAccess/entry'
@@ -402,6 +414,10 @@ const VM_POLL_FAILURES = 3
 export default {
 	components: {
 		AppCard,
+		ArrowDownWideNarrow,
+		PackageOpen,
+		Plus,
+		SearchIcon,
 		Draggable: draggable,
 		AppSectionTitleTip,
 		AppCardSkeleton,
@@ -461,6 +477,7 @@ export default {
 			vms: [],
 			// compact grid: 'all' | 'running' | 'stopped' | 'updates'
 			filter: 'all',
+			appSearch: '',
 			// compact grid: one of SORTS, the browser's choice
 			sort: savedSort(),
 			sorts: SORTS,
@@ -485,6 +502,9 @@ export default {
 		}
 	},
 	computed: {
+		query() {
+			return this.$store.state.searchEngineSwitch ? this.appSearch.trim().toLocaleLowerCase() : ''
+		},
 		canWrite() {
 			return this.$store.getters.canWrite
 		},
@@ -494,7 +514,7 @@ export default {
 				group: 'description',
 				// a filtered grid lacks apps: dragging in it would save an order without them;
 				// a sorted one is not the order dragged
-				disabled: this.filter !== 'all' || this.sortedView,
+				disabled: Boolean(this.query) || this.filter !== 'all' || this.sortedView,
 				ghostClass: 'ghost',
 				// on a touch screen a swipe scrolls the grid: only a long press starts a drag; a mouse drags at once
 				delay: 300,
@@ -516,6 +536,9 @@ export default {
 			get() {
 				const all = this.systemFirst ? this.appList.filter(app => !isSystemApp(app)) : this.appList
 				let apps = shownApps(all, this.showHidden)
+				if (this.query) {
+					apps = apps.filter(app => `${ice_i18n(app.title) || ''} ${app.name}`.toLocaleLowerCase().includes(this.query))
+				}
 				if (this.sortedView) {
 					apps = sortApps(apps, this.sort, { title: app => ice_i18n(app.title) || app.name, memory: this.memory })
 				}
@@ -528,7 +551,7 @@ export default {
 				return withVmTiles(apps, this.vms)
 			},
 			set(list) {
-				if (this.filter !== 'all' || this.sortedView) {
+				if (this.query || this.filter !== 'all' || this.sortedView) {
 					return
 				}
 				const system = this.systemFirst ? this.appList.filter(isSystemApp) : []
@@ -563,7 +586,7 @@ export default {
 		},
 		// the groups on the compact grid, on the whole list in its own order only: elsewhere the grid stays flat
 		groupsShown() {
-			return this.compact && this.groupsRead && this.groups.length > 0 && this.filter === 'all' && !this.sortedView
+			return this.compact && this.groupsRead && this.groups.length > 0 && !this.query && this.filter === 'all' && !this.sortedView
 		},
 		// what a group can hold: what the grid shows but the System row (no system app is ever in a group)
 		groupedView() {
@@ -993,7 +1016,7 @@ export default {
 					return flagged > 0 ? this.$t('Apps to update: {count}', { count: flagged }) : this.$t('Vulnerability scan')
 				}
 				case VM_APP_NAME:
-					return this.vms.length > 0 ? this.$t('VMs: {count}', { count: this.vms.length }) : this.$t('Virtual Machines')
+					return this.vms.length > 0 ? this.$t('VMs: {count}', { count: this.vms.length }) : ''
 				default:
 					// a module tile: who made it, for a module that is not ours
 					return app.moduleOwner ? this.$t(CARD_TEXT.owner, { owner: app.moduleOwner }) : ''

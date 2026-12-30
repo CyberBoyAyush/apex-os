@@ -34,6 +34,8 @@ export function readThemePreference(storage) {
 
 	try {
 		const value = store && store.getItem(THEME_KEY)
+		if (store && value === null)
+			return 'dark'
 		return THEMES.includes(value) ? value : 'system'
 	} catch {
 		return 'system'

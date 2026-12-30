@@ -2,40 +2,20 @@
 	<transition name="up-fade">
 		<div class="toolbar-container" v-if="isActive">
 			<div class="operation-toolbar is-flex">
-				<b-tooltip :label="$t('Download')" :type="type">
-					<div class="toolbar-item" @click.stop="download">
-						<span class="has-text-white block">
-							<b-icon icon="downloads-outline" :size="size" pack="casa"></b-icon>
-						</span>
-					</div>
+				<b-tooltip :label="$t('Download')" type="is-dark">
+					<button type="button" :aria-label="$t('Download')" class="toolbar-item" @click.stop="download"><Download :size="19" /></button>
 				</b-tooltip>
-				<b-tooltip :label="$t('Copy')" :type="type">
-					<div class="toolbar-item" @click.stop="copy">
-						<span class="has-text-white block">
-							<b-icon icon="copy-outline" :size="size" pack="casa"></b-icon>
-						</span>
-					</div>
+				<b-tooltip :label="$t('Copy')" type="is-dark">
+					<button type="button" :aria-label="$t('Copy')" class="toolbar-item" @click.stop="copy"><Copy :size="19" /></button>
 				</b-tooltip>
-				<b-tooltip v-if="canChange" :label="$t('Cut')" :type="type">
-					<div class="toolbar-item" @click.stop="move">
-						<span class="has-text-white block">
-							<b-icon icon="sending-files-outline" :size="size" pack="casa"></b-icon>
-						</span>
-					</div>
+				<b-tooltip v-if="canChange" :label="$t('Cut')" type="is-dark">
+					<button type="button" :aria-label="$t('Cut')" class="toolbar-item" @click.stop="move"><Scissors :size="19" /></button>
 				</b-tooltip>
-				<b-tooltip v-if="canChange" :label="$t('Delete')" :type="type">
-					<div class="toolbar-item" @click.stop="remove">
-						<span class="has-text-white block">
-							<b-icon icon="trash-outline" :size="size" pack="casa"></b-icon>
-						</span>
-					</div>
+				<b-tooltip v-if="canChange" :label="$t('Delete')" type="is-dark">
+					<button type="button" :aria-label="$t('Delete')" class="toolbar-item" @click.stop="remove"><Trash2 :size="19" /></button>
 				</b-tooltip>
-				<b-tooltip :label="$t('Cancel')" :type="type">
-					<div class="toolbar-item" @click.stop="close">
-						<span class="has-text-white block">
-							<b-icon icon="close-outline" :size="size" pack="casa"></b-icon>
-						</span>
-					</div>
+				<b-tooltip :label="$t('Cancel')" type="is-dark">
+					<button type="button" :aria-label="$t('Cancel')" class="toolbar-item" @click.stop="close"><X :size="19" /></button>
 				</b-tooltip>
 			</div>
 		</div>
@@ -43,8 +23,11 @@
 </template>
 
 <script>
+import { Copy, Download, Scissors, Trash2, X } from 'lucide-vue-next'
+
 export default {
 	name: 'operation-toolbar',
+	components: { Copy, Download, Scissors, Trash2, X },
 	props: {
 		// what is shown may be changed (an account in a folder it may only read may not)
 		canChange: {
@@ -56,8 +39,6 @@ export default {
 	data() {
 		return {
 			isActive: this.modelValue || false,
-			type: 'is-dark',
-			size: 'is-small',
 		}
 	},
 	watch: {

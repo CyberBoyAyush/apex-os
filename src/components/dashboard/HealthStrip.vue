@@ -72,7 +72,7 @@
 							<b-dropdown-item v-for="item in net" :key="item.name" :value="item.name" aria-role="listitem">{{ item.name }}</b-dropdown-item>
 						</b-dropdown>
 					</div>
-					<div class="tile-value">{{ tile.value }}</div>
+					<div class="tile-value" :class="{ 'network-rate': tile.key === 'net' }">{{ tile.value }}</div>
 					<div v-if="tile.bar !== null" class="tile-bar">
 						<div :class="tile.level" :style="{ width: `${tile.bar}%` }"></div>
 					</div>
@@ -97,7 +97,7 @@
 							<div class="blur-background"></div>
 							<div class="widget-content">
 								<div class="panel-head">
-									<span class="panel-tile"><b-icon icon="bell-outline" /></span>
+									<span class="panel-tile"><Bell :size="18" aria-hidden="true" /></span>
 									<span class="panel-title">{{ $t('Needs attention') }}</span>
 									<span :class="`is-${attentionChip.level}`" class="panel-chip">{{ attentionChip.text }}</span>
 								</div>
@@ -122,7 +122,7 @@
 							<div class="blur-background"></div>
 							<div class="widget-content">
 								<div class="panel-head">
-									<span class="panel-tile"><b-icon icon="harddisk" /></span>
+									<span class="panel-tile"><HardDrive :size="18" aria-hidden="true" /></span>
 									<span class="panel-title">{{ $t('Storage') }}</span>
 									<span :class="`is-${storageChip.level}`" class="panel-chip">{{ storageChip.text }}</span>
 								</div>
@@ -155,7 +155,7 @@
 							<div class="blur-background"></div>
 							<div class="widget-content">
 								<div class="panel-head">
-									<span class="panel-tile"><b-icon icon="backup-restore" /></span>
+									<span class="panel-tile"><History :size="18" aria-hidden="true" /></span>
 									<span class="panel-title">{{ $t('Backups') }}</span>
 									<span v-if="backupChip" :class="`is-${backupChip.level}`" class="panel-chip">{{ backupChip.text }}</span>
 								</div>
@@ -227,7 +227,7 @@
 							<div class="blur-background"></div>
 							<div class="widget-content">
 								<div class="panel-head">
-									<span class="panel-tile"><b-icon icon="server-network" /></span>
+									<span class="panel-tile"><Server :size="18" aria-hidden="true" /></span>
 									<span class="panel-title">{{ $t('Fleet') }}</span>
 									<span class="panel-chip">{{ $t('{online} of {total} boxes online', { online: fleet.online, total: fleet.total }) }}</span>
 								</div>
@@ -253,7 +253,7 @@
 							<div class="blur-background"></div>
 							<div class="widget-content">
 								<div class="panel-head">
-									<span class="panel-tile"><b-icon icon="web-check" /></span>
+									<span class="panel-tile"><Globe :size="18" aria-hidden="true" /></span>
 									<span class="panel-title">{{ $t('Addresses') }}</span>
 									<span :class="monitors.up === monitors.total ? 'is-ok' : 'is-warning'" class="panel-chip">{{ $t('{up} of {total} answer', { up: monitors.up, total: monitors.total }) }}</span>
 								</div>
@@ -326,6 +326,7 @@
 
 <script>
 import escape from 'lodash/escape'
+import { Bell, Globe, HardDrive, History, Server } from 'lucide-vue-next'
 import { defineAsyncComponent, markRaw } from 'vue'
 import { apiWidgetsMixin } from '@/components/apiWidgets/apiWidgetsMixin'
 import { chipLevel, chipTitle, chipValue } from '@/components/apiWidgets/chip'
@@ -363,7 +364,7 @@ const gpuList = value => (Array.isArray(value) ? value : [])
 
 export default {
 	name: 'HealthStrip',
-	components: { MetricCards, ModuleCard },
+	components: { Bell, Globe, HardDrive, History, Server, MetricCards, ModuleCard },
 	mixins: [mixin, cardsMixin, apiWidgetsMixin, breakpoint],
 	// the card of an app (AppReadings, in the slot) says here how it shows the widgets placed on it
 	provide() {
@@ -936,10 +937,10 @@ export default {
 				{
 					key: 'net',
 					label: this.$t('Network'),
-					value: this.speed ? `↓ ${this.renderSize(this.speed.down)}/s` : '—',
+					value: this.speed ? `↓ ${this.renderSize(Math.round(this.speed.down))}/s` : '—',
 					bar: null,
 					level: 'ok',
-					detail: this.speed ? `↑ ${this.renderSize(this.speed.up)}/s` : '',
+					detail: this.speed ? `↑ ${this.renderSize(Math.round(this.speed.up))}/s` : '',
 				},
 				this.gpuTileData(),
 			].filter(Boolean)
@@ -1666,6 +1667,8 @@ export default {
 	line-height: 1.75rem;
 	// a word such as "No backup yet" wraps rather than ending in an ellipsis
 	overflow-wrap: anywhere;
+
+	&.network-rate { font-size: clamp(0.95rem, 4vw, 1.25rem); }
 }
 
 .tile-bar {

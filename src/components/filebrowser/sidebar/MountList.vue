@@ -3,7 +3,8 @@
 		<div class="ul">
 			<!-- merge fs storage item -->
 			<div class="li" v-if="hasMergerFunction">
-				<div :class="{ active: isActived }" class="is-flex list-item new-list-item"
+				<div class="is-flex list-item new-list-item" role="button" tabindex="0"
+					@keydown.enter.self="filePanel.getFileList(filePanel.rootPath)"
 					@click="filePanel.getFileList(filePanel.rootPath)">
 					<div class="cover mr-2 is-flex-shrink-0 is-relative">
 						<div class="icon" @click="warning" @mouseleave="hover = false" @mouseover="hover = true">
@@ -20,7 +21,7 @@
 							{{ mergeStorageList.length }}
 						</div>
 					</div>
-					<div class="is-flex-grow-1 one-line">CasaOS HD</div>
+					<div class="is-flex-grow-1 one-line">Apex HD</div>
 					<div v-if="testMergeMiss > 0" class="is-flex is-align-items-center">
 						<b-icon class="warn" custom-size="casa-16px" icon="danger-outline" pack="casa"></b-icon>
 					</div>
@@ -114,9 +115,6 @@ export default {
 		}
 	},
 	computed: {
-		isActived() {
-			return this.$store.state.currentPath === this.filePanel.rootPath
-		},
 		externalCount() {
 			return this.usbStorageList.length + this.networkStorageList.length + this.cloudStorageList.length
 		},

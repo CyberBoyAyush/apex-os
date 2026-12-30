@@ -93,6 +93,8 @@ export function listVirtualMachines() {
 	return Promise.all([import('./api'), import('./vms')]).then(([{ default: vmApi }, { applyOrder }]) =>
 		vmApi.list().then((res) => {
 			const vms = (res.data?.data || []).filter(vm => typeof vm?.id === 'string')
+			if (import.meta.env.DEV && import.meta.env.MODE === 'demo' && res.data?.previewTile)
+				return vms.filter(vm => vm.id === res.data.previewTile)
 			return applyOrder(vms, []).sorted
 		}))
 }

@@ -12,7 +12,7 @@
 
 			<!-- the image first: it names the VM and says what it runs -->
 			<section class="settings-card">
-				<b-field grouped group-multiline :label="$t('Installation image')" :message="$t(errors.image_path || imageHint)"
+				<b-field grouped group-multiline class="image-source" :label="$t('Installation image')" :message="$t(errors.image_path || imageHint)"
 					:type="errors.image_path ? 'is-danger' : ''">
 					<b-autocomplete v-model="form.image_path" :data="suggestions" :placeholder="$t('None: an empty disk')"
 						clearable expanded field="path" open-on-focus size="is-small" @select="onSuggestion">
@@ -28,7 +28,7 @@
 						<b-button rounded size="is-small" @click="browse">{{ $t('Browse…') }}</b-button>
 					</p>
 					<p class="control">
-						<b-button rounded icon-left="download" size="is-small" :title="$t('Download from a URL')" @click="download" />
+						<b-button rounded icon-left="download" size="is-small" :title="$t('Download from a URL')" :aria-label="$t('Download from a URL')" @click="download" />
 					</p>
 				</b-field>
 				<!-- the public demo receives no image -->
@@ -295,6 +295,17 @@ export default {
 <style lang="scss" scoped>
 .vm-create {
 	max-width: 100%;
+	@media (max-width: 600px) {
+		.image-source :deep(.field.is-grouped) {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr) auto;
+			gap: 0.6rem;
+			margin-bottom: 0;
+			> .control { margin: 0; }
+			> :first-child { grid-column: 1 / -1; }
+			.button { width: 100%; min-width: 2.75rem; }
+		}
+	}
 
 	// the edit form's tabs, each the title of its card
 	.section-title {

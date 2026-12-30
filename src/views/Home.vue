@@ -7,8 +7,6 @@
 		<!-- Content Start -->
 		<div class="contents  pt-55 contextmenu-canvas" @contextmenu.prevent="openHomeContaxtMenu">
 			<div class="container">
-				<!-- not under Desktop mode: it would show for a moment before the desktop covers it (CasaOS#342) -->
-				<DiscordInvite v-if="!barData.discord_invite_closed && !isDesktop" @close="closeDiscordInvite" />
 				<!-- the new dashboard is the default; Classic stays a choice in Settings (dashboardChoice.js) -->
 				<!-- keyed by the rights: what a part decided at its creation (its widgets, cards, timers) is decided again when they change -->
 				<DesktopRoot v-if="isDesktop" :key="access" @leave="leaveDesktop" />
@@ -22,14 +20,6 @@
 					<div :class="{ open: sidebarOpen }" class="column is-three-quarters main-content">
 						<!-- MainContent Start -->
 						<div class=" contextmenu-canvas">
-							<!-- SearchBar Start -->
-							<section>
-								<transition name="fade">
-									<SearchBar v-if="searchbarShow" />
-								</transition>
-							</section>
-							<!-- SearchBar End -->
-
 							<!-- core-service Start -->
 							<section>
 								<transition name="fade">
@@ -77,9 +67,7 @@ import { chooseNewDashboard, showsNewDashboard } from '@/components/dashboard/da
 import { loadAccountNetInterface } from '@/components/dashboard/netInterface'
 import { loadHiddenDrives } from '@/components/dashboard/shownDevices'
 import DashboardBeta from '@/components/DashboardBeta.vue'
-import DiscordInvite from '@/components/DiscordInvite.vue'
 import FilePanel from '@/components/filebrowser/FilePanel.vue'
-import SearchBar from '@/components/SearchBar.vue'
 import UpdateCompleteModal from '@/components/settings/UpdateCompleteModal.vue'
 import SideBar from '@/components/SideBar.vue'
 import { createPoller } from '@/components/Stats/poller'
@@ -101,10 +89,8 @@ export default {
 	name: 'HomePage',
 	components: {
 		SideBar,
-		SearchBar,
 		AppSection,
 		DashboardBeta,
-		DiscordInvite,
 		TopBar,
 		CoreService,
 		FilePanel,
@@ -142,9 +128,6 @@ export default {
 		},
 		sidebarOpen() {
 			return this.$store.state.sidebarOpen
-		},
-		searchbarShow() {
-			return this.$store.state.searchEngineSwitch
 		},
 	},
 	watch: {
@@ -209,7 +192,7 @@ export default {
 					lang: this.getLangFromBrowser(),
 					search_engine: 'https://duckduckgo.com/?q=',
 					search_switch: true,
-					recommend_switch: true,
+					recommend_switch: false,
 					shortcuts_switch: true,
 					widgets_switch: true,
 					existing_apps_switch: true,
@@ -225,7 +208,6 @@ export default {
 			}
 
 			this.$store.commit('SET_SEARCH_ENGINE_SWITCH', systemConfig.data.data.search_switch)
-			this.$store.commit('SET_RECOMMEND_SWITCH', systemConfig.data.data.recommend_switch)
 			const config = systemConfig.data.data
 			// older builds saved the browser's 'fr' as is, which no option of the Language field matches
 			if (config.lang) {
@@ -264,15 +246,6 @@ export default {
 				search_switch: searchSwitch,
 			}
 
-			const saveRes = await this.$api.users.setCustomStorage('system', this.barData)
-			if (saveRes.data.success === 200) {
-				this.barData = saveRes.data.data
-			}
-		},
-
-		// closed once, the invitation stays closed for this account: kept with its other system settings, a call every role may make
-		async closeDiscordInvite() {
-			this.barData = { ...this.barData, discord_invite_closed: true }
 			const saveRes = await this.$api.users.setCustomStorage('system', this.barData)
 			if (saveRes.data.success === 200) {
 				this.barData = saveRes.data.data
@@ -429,7 +402,7 @@ export default {
     flex: 1;
     overflow-y: auto;
     overflow-x: hidden;
-    height: calc(100% - 7rem);
+    height: calc(100% - var(--dashboard-bar, 2.75rem));
 }
 
 .main-content {
@@ -471,7 +444,7 @@ export default {
     }
 
     .contents {
-        height: calc(100dvh - 44px) !important;
+        height: calc(100dvh - var(--dashboard-bar, 44px)) !important;
         padding-bottom: 1rem;
     }
 

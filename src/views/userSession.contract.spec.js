@@ -187,16 +187,11 @@ describe('the dashboard in the session of an account of role user', () => {
 		expect(outside).toEqual([])
 	}, 60000)
 
-	it('invites to the Discord server until the account closes the card, with a call of the list', async () => {
+	it('keeps the dashboard free of promotions without changing the account preferences', async () => {
 		await boot()
-		expect(wrapper.find('.discord-invite').exists()).toBe(true)
-
-		await wrapper.find('.discord-invite-close').trigger('click')
-		await flushPromises()
-
 		expect(wrapper.find('.discord-invite').exists()).toBe(false)
-		expect(calls).toContain('POST /v1/users/current/custom/system')
-		expect(wrapper.vm.barData.discord_invite_closed).toBe(true)
+		expect(wrapper.find('#dashboard-about').exists()).toBe(false)
+		expect(calls).not.toContain('POST /v1/users/current/custom/system')
 		expect([...new Set(calls)].filter(call => !allowed().some(rule => rule.test(call)))).toEqual([])
 	}, 60000)
 

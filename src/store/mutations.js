@@ -157,10 +157,6 @@ const mutations = {
 		state.existingAppsSwitch = val
 	},
 
-	SET_RECOMMEND_SWITCH(state, val) {
-		state.recommendSwitch = val
-	},
-
 	SET_DASHBOARD_STYLE(state, val) {
 		state.dashboardStyle = val
 	},

@@ -1,119 +1,107 @@
-<p align="center"><img src="https://raw.githubusercontent.com/ReCasaOS/.github/main/assets/recasaos-banner.svg" alt="ReCasaOS" width="640"></p>
+<p align="center"><img src="public/apex.svg" width="82" alt="Apex OS face"></p>
+<h1 align="center">Apex OS</h1>
+<p align="center"><strong>A custom web UI for CasaOS</strong><br>
+Built on <a href="https://github.com/ReCasaOS/CasaOS-UI">ReCasaOS/CasaOS-UI</a>, based on the original work of the <a href="https://github.com/IceWhaleTech/CasaOS-UI">CasaOS UI team</a>.</p>
+<p align="center"><a href="#layouts">Layouts</a> · <a href="#files">Files</a> · <a href="#apps-and-virtual-machines">Apps &amp; VMs</a> · <a href="#on-a-phone">Mobile</a> · <a href="#run-locally">Run locally</a> · <a href="#credits-and-license">Credits</a></p>
 
-[![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/recasaos)
+![New dashboard with six system metrics, Needs attention, shortcuts and the installed-app search](docs/screenshots/dashboard.webp)
 
-[Support ReCasaOS](https://github.com/ReCasaOS/.github/blob/main/FUNDING.md)
+Apex OS changes the dashboard you open in your browser. Your existing CasaOS services handle sign-in, apps, disks, files and virtual machines. This repository contains the Vue 3 frontend; it requires a compatible CasaOS installation for live use.
 
-# CasaOS-UI
+The screenshots use the local demo. On a real server, the cards, app list, available actions and metrics depend on installed modules, hardware and account permissions.
 
-> **Not affiliated with IceWhale.** An independent, community-maintained distribution of CasaOS, not produced or endorsed by Shanghai IceWhale Technology Limited. CASAOS is their trademark, used here only to say what this is a release of. The original project is [IceWhaleTech/CasaOS](https://github.com/IceWhaleTech/CasaOS); report problems with this distribution at [ReCasaOS/CasaOS/issues](https://github.com/ReCasaOS/CasaOS/issues).
+## Layouts
 
-The CasaOS dashboard: the single-page application served at the root of a CasaOS box. It is the app grid, the App Store, the file browser, the storage and share screens, the settings and the sidebar widgets. This repository is the dashboard of **ReCasaOS**, a maintained release of the project after upstream [IceWhaleTech/CasaOS-UI](https://github.com/IceWhaleTech/CasaOS-UI) stopped shipping in 2025. It descends from that repository through [alvins82's fork](https://github.com/alvins82/CasaOS-UI), whose commits are in this history.
+Open **Settings → Display → Dashboard style** or search Settings for `Dashboard style`. The choice follows your account.
 
-## What it does
+- **New dashboard** puts CPU, memory, storage, networking, graphics and backups above system shortcuts. The **Needs attention** panel keeps alerts visible. Search filters your installed apps. You can also filter by running state or updates and sort the results.
+- **Classic dashboard** puts widgets beside the app grid.
+- **Desktop mode** opens tools in windows and adds a taskbar and Start menu.
 
-A Vue 3 application with Buefy and Bulma, built by Vite. It has no server and no backend code of its own: everything it shows comes from the CasaOS services, reached on the same origin through [CasaOS-Gateway](https://github.com/ReCasaOS/CasaOS-Gateway).
+| Classic dashboard | Desktop mode |
+| :---: | :---: |
+| ![Classic app grid with clock, system status and storage widgets](docs/screenshots/classic.webp) | ![Desktop with an open system widget and the taskbar](docs/screenshots/desktop.webp) |
 
-Four routes, hash mode, in [`src/router/route.js`](src/router/route.js):
+## Files
 
-| Route | Screen |
-|---|---|
-| `/welcome` | first-run setup, while no account exists |
-| `/login` | sign-in |
-| `/` | the dashboard: wallpaper, sidebar widgets, app grid, top bar, file browser |
-| `/launch` | the waiting screen while an app starts, before it opens |
+![Files grid showing folder artwork, photo thumbnails and storage use](docs/screenshots/files.webp)
 
-The built-in pages also have an address of their own, so a link or a bookmark opens one alone on a tab. Without a session they go to the login and come back to the page afterwards. Each window has an *Open in a new tab* button that opens its address where the window is (folder, VM, item…), and Settings → App launching → "new tab" opens them this way from the dashboard.
+Open **Files** or bookmark `/#/files?path=/DATA`. Click the path to type a location, use Back and Forward to revisit folders, or star a folder for one-click access. The sidebar also shows storage usage, Shared and Trash.
 
-| Address | Page | Opens on |
-|---|---|---|
-| `/#/files` | Files | `?path=/DATA/...`, a folder |
-| `/#/terminal` | Terminal | |
-| `/#/vms` | Virtual Machines | `?vm=<id>`, one VM |
-| `/#/stats` | Statistics | `?item=...`, one item |
-| `/#/logs` | Logs | `?app=`, `?box=`, `?at=<ISO time>` |
-| `/#/fleet` | Fleet | |
-| `/#/appstore` | App Store | `?store=<id>`, one app |
+Switch to list view to compare sizes and modification dates. Selection follows you between views and through sorting. On a desktop, drag across items to select a group. Open a photo to step through the other images in that folder, or open a text file in the editor.
 
-It calls `/v1/...` on CasaOS core for accounts, Samba shares, system information and files, `/v2/...` on AppManagement, LocalStorage and UserService, and holds a socket.io connection to `/v2/message_bus/socket.io/` for live app and installation events.
+| List view and selection actions | Image preview |
+| :---: | :---: |
+| ![A selected folder and its floating file actions](docs/screenshots/list.webp) | ![Photo viewer with navigation, zoom and rotation controls](docs/screenshots/photo.webp) |
 
-Per-account preferences are stored on the box, not in the browser: the wallpaper, the app-grid order, the sidebar widgets, the top bar, the external links and the file-browser shortcuts all go through `/v1/users/current/custom/<key>`. An uploaded wallpaper is written to `/v1/users/current/image/<key>` and the account avatar to `/v1/users/avatar`. All of it follows the account, so it survives a new browser.
+## Apps and virtual machines
 
-Only the access and refresh tokens, the language, the time and temperature formats, the hidden-file toggle and the app-launching preferences are browser-local (`localStorage`), and those do follow the browser. The wallpaper path is cached there too, but the copy the server holds is what a fresh browser reads back on load.
+Search the **App Store** by name or description. Open an app for details, or use **Custom Install** to configure an image, ports, volumes and environment variables. The demo simulates the catalog; it cannot install containers on your computer.
 
-`pnpm build` writes a sysroot rather than a `dist` directory:
+| App Store | Manual install |
+| :---: | :---: |
+| ![Catalog with app search and filters](docs/screenshots/store.webp) | ![Container image and tag fields with configuration sections](docs/screenshots/install.webp) |
 
-- `build/sysroot/var/lib/casaos/www/` — the built application. This is the directory the gateway serves; its `-w` flag defaults to it.
-- `build/sysroot/var/lib/casaos/ui-message-bus.json` — the event types the dashboard publishes.
-- `build/sysroot/etc/casaos/start.d/register-ui-events.sh` — run at boot, POSTs those event types to the message bus.
+**Virtual Machines** keeps the machine list visible while you inspect a guest. Use the plus and minus buttons for CPU and memory, or switch to storage, networking, USB and snapshots. Power actions depend on guest state and permissions.
 
-A release publishes that tree as `linux-all-casaos-<tag>.tar.gz`, which is what the installer extracts.
+![VM manager showing a paused guest, CPU and memory controls, and the machine list](docs/screenshots/vms.webp)
 
-## Install
+## On a phone
 
-Components are not installed individually. One command installs the whole distribution, dashboard included:
+The dashboard uses bottom navigation. Files moves the sidebar into a drawer and keeps selection actions near your thumb. The VM picker sits above the active guest.
 
-```sh
-curl -fsSL https://github.com/ReCasaOS/CasaOS-Install/releases/latest/download/install.sh | sudo bash
-```
+| Overview | Files | Selection | VM controls |
+| :---: | :---: | :---: | :---: |
+| ![Mobile dashboard](docs/screenshots/phone-home.webp) | ![Two-column folder grid](docs/screenshots/phone-files.webp) | ![Mobile list with selected item](docs/screenshots/phone-selection.webp) | ![Mobile guest picker and resource controls](docs/screenshots/phone-vm.webp) |
 
-What a release contains, and how it is built, is described in [CasaOS-Install](https://github.com/ReCasaOS/CasaOS-Install#readme).
+## Appearance
 
-## What this fork changed
+Use **Aa** in the toolbar or **Settings → Display → Font** to choose Inter, Manrope, IBM Plex Sans or JetBrains Mono. Fonts load locally and the choice stays in this browser. Under **Wallpaper → Configure**, choose the 4K Obsidian Silk background, a photograph, a solid color or your own image. Existing account preferences are preserved.
 
-Since alvins82's v0.4.30. The full list per release is in [CHANGELOG.md](CHANGELOG.md).
+| Display settings | Wallpaper gallery |
+| :---: | :---: |
+| ![Display settings with font and dashboard style selectors](docs/screenshots/display.webp) | ![Obsidian Silk selected in the wallpaper gallery](docs/screenshots/wallpaper.webp) |
 
-- **Compose editor** — the `docker-compose.yml` of an installed app is editable from its settings panel: validated in the browser, then server-side with `dry_run=true`, then applied. It is also the only way to edit an app's labels.
-- **App launching is a setting** — whether apps open inside CasaOS or in a new tab, with a per-app exception list. It used to be a constant with qBittorrent hard-coded into it; the default reproduces that exactly.
-- **Authenticated shares** — a shared folder can require an account instead of being world-writable to guests, those accounts are created and managed from the dashboard, and an existing share converts between the two without being unshared and reshared.
-- **Time Machine shares** — a share can be advertised to macOS as a backup disk ([CasaOS #1030](https://github.com/IceWhaleTech/CasaOS/issues/1030)).
-- **App Store category guard** — the panel no longer renders nothing when every category comes back with a count of zero, which happens with only a third-party store registered ([CasaOS #2537](https://github.com/IceWhaleTech/CasaOS/issues/2537), idea from [CasaOS-UI #274](https://github.com/IceWhaleTech/CasaOS-UI/pull/274)).
-- **No device fingerprint** — `BrandBar` fetched the news feed with an MD5 of the machine's MAC address, the version and the language base64-encoded into the query string, on every dashboard load. The feed is fetched without it and the device id stays on the box.
-- **Tests that run** — `vitest` was declared in `package.json` in December 2024 and never installed, so the suite had never executed once. It is a dependency now.
-- **CI and releases** — the old CI job was gated on `github.repository == IceWhaleTech/CasaOS-UI` and skipped silently on every fork; the old release workflow needed the `@icewhale` npm scope and IceWhale's object storage. Both are replaced by workflows that need nothing but the default token.
+Hover over the face for a small swirl. Click it for the full-screen animation, then tap anywhere or press **Esc** to return. The animation respects reduced-motion preferences.
 
-## Development
+<p align="center"><img src="docs/screenshots/face.webp" width="600" alt="Apex face in front of the full-screen wordmark"></p>
 
-Node 24 and pnpm 9.0.6 — what CI uses and what `packageManager` declares. `engines` allows Node 20 and 22; 26 is outside the range (Vue CLI on 26 is untested).
+## Run locally
+
+Use Node.js 24 and pnpm 9.0.6. The demo uses a browser service worker and simulated data. Use a separate browser profile or origin for a live server.
 
 ```sh
+git clone git@github.com:CyberBoyAyush/apex-os.git
+cd apex-os
 pnpm install --frozen-lockfile
+pnpm exec vite --mode demo --host localhost --port 8080 --strictPort
+```
+
+Open [localhost:8080](http://localhost:8080). Try [Files](http://localhost:8080/#/files?path=/DATA), [App Store](http://localhost:8080/#/appstore) or [Virtual Machines](http://localhost:8080/#/vms) directly.
+
+## Build for a CasaOS server
+
+```sh
+pnpm lint
 pnpm exec vitest run
-pnpm build                      # writes build/sysroot/...
+pnpm build
+node mock/demo/check-build.mjs
 ```
 
-`pnpm test` starts vitest in watch mode; `pnpm exec vitest run` is the one-shot form CI runs.
+1. Confirm that the server runs a compatible [CasaOS Gateway](https://github.com/ReCasaOS/CasaOS-Gateway) and services. This fork started from [ReCasaOS UI 0.4.65](https://github.com/ReCasaOS/CasaOS-UI/tree/fdf603840e9f8b63f6591061fa3c09d07e4ee5d2). Earlier backends may lack APIs.
+2. Back up the active web root **outside** the served directory. Stage the contents of `build/sysroot/var/lib/casaos/www/` in a new directory on the same filesystem. Keep the demo build separate.
+3. Switch the gateway's web root to the staged files. The standard path is `/var/lib/casaos/www/`. Keep the existing gateway, port, authentication and service configuration. The production UI needs no Node process on the server.
+4. Refresh the browser, verify sign-in and open Files. To roll back, restore the saved web root and reload. Keep the gateway enabled at boot and its web root on persistent storage. A CasaOS update that replaces the frontend may require rebuilding and reapplying Apex.
 
-Without a CasaOS box, run the dashboard against the in-repo stub:
+For UI bugs, [open an Apex issue](https://github.com/CyberBoyAyush/apex-os/issues). Include the browser, viewport and steps to reproduce. Remove hostnames, tokens and private filenames from screenshots.
 
-```sh
-pnpm dev:mock
-```
+## Credits and license
 
-It starts the stub on port 8099 and the dev server on 8080, and signs you in as `casaos`. The stub answers the home page, the app grid, the VM tiles, stats, login and refresh. It does not run Docker, serve files, share disks, or speak the message-bus WebSocket.
+**Thank you to the CasaOS UI team at IceWhale and every CasaOS contributor.** They created the [original dashboard](https://github.com/IceWhaleTech/CasaOS-UI) and the [CasaOS platform](https://github.com/IceWhaleTech/CasaOS) behind it. [alvins82](https://github.com/alvins82) and other fork contributors continued that work. The [ReCasaOS maintainers and contributors](https://github.com/ReCasaOS/CasaOS-UI/graphs/contributors) provided the Vue 3 foundation, dark theme, dashboard modes, management tools, tests and service integrations used here. See the [upstream project notes](https://github.com/ReCasaOS/CasaOS-UI/blob/fdf603840e9f8b63f6591061fa3c09d07e4ee5d2/README.md) and [history](CHANGELOG.md).
 
-With the Go component repositories cloned next to this one, the dashboard can talk to a real local Gateway instead of the stub:
+[CyberBoyAyush](https://github.com/CyberBoyAyush) maintains this independent UI customization. Apex changes the visual identity, responsive layouts, dashboard, file browser, app and VM controls, and local preview. CasaOS is a trademark of IceWhale. This project is independent of IceWhale and ReCasaOS and has no official endorsement.
 
-```sh
-pnpm dev:stack
-```
-
-That starts `../CasaOS/dev/stack.sh` (Gateway on 8081) and the Vue server on 8080. The first visit is welcome: create the account there. Compose and Storage on that stack use a fake Engine and fixture disks, not the host Docker socket and not the host's `lsblk`; Files follows the managed roots (CasaOS `.dev-runtime/data`). rclone is optional; without it, Locations has no cloud drives. The commands, layout and limits are in `../CasaOS/dev/README.md`. `pnpm dev:mock` remains the path that needs no Go services. Do not run `dev:mock` and `dev:stack` at the same time; both use port 8080.
-
-To point the development server at a real CasaOS box, copy `.env.dev` to `.env.dev.local` (git-ignored), set `VUE_APP_DEV_IP` to its address, then:
-
-```sh
-pnpm dev
-```
-
-It serves on port 8080 and proxies `/v1` and `/v2` to that host.
-
-## Licence and credit
-
-The dashboard is the work of IceWhale and its contributors, and their copyright headers are kept throughout the source. alvins82's fork is in this repository's history and his changes are still in it.
-
-IceWhale has licensed CasaOS-UI under the Apache License 2.0: its repository carries that `LICENSE` since 2026-10-12 ([IceWhaleTech/CasaOS-UI@400a22c](https://github.com/IceWhaleTech/CasaOS-UI/commit/400a22c120e9f14b6e5c2276f9b79253acf95f35)), and this repository carries the same file. Before that date it had never had one, upstream or in any fork, and the dashboard shipped inside CasaOS releases under CasaOS's own licence, the Apache License 2.0 as well.
-
-The changes made here by the ReCasaOS maintainer since the fork (the Vue 3 migration, the dark theme, the new components and the rest of that author's commits) are offered under the same licence; see [NOTICE](NOTICE). What the file does not settle is in the NOTICE too: the commits of alvins82 and of the authors of other forks are theirs, and a `LICENSE` upstream is not a grant from them.
-
-CasaOS is a mark of IceWhale. This distribution uses the name to say what it is a release of, and nothing more.
+- **Source:** [Apache License 2.0](LICENSE) and [upstream attribution and scope](NOTICE). Original copyright headers and commit history are retained.
+- **Icons:** [Microsoft Fluent System Icons](https://github.com/microsoft/fluentui-system-icons) ([MIT](public/img/fluent-LICENSE.txt)), [Dashboard Icons](https://github.com/homarr-labs/dashboard-icons) ([license](public/img/demo/LICENSE.txt)) and [Lucide](public/licenses/lucide-vue-next.txt). Product names and logos belong to their owners.
+- **Fonts:** [Inter](public/licenses/inter.txt), [Manrope](public/licenses/manrope.txt), [IBM Plex Sans](public/licenses/ibm-plex-sans.txt) and [JetBrains Mono](public/licenses/jetbrains-mono.txt) via Fontsource.
+- **Photography:** [Unsplash License](https://unsplash.com/license). The [wallpaper catalog](src/components/wallpaper/wallpaperUtils.js) lists the source URLs for the four photographic additions.

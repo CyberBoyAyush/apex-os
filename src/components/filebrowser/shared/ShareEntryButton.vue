@@ -1,6 +1,7 @@
 <template>
 	<div>
-		<div ref="row" :class="{ active }" class="is-flex list-item new-list-item" @click.prevent="$emit('open')" @mouseenter="showTip" @mouseleave="hideTip">
+		<div ref="row" :class="{ active }" class="is-flex list-item new-list-item" role="button" tabindex="0"
+			@keydown.enter.prevent="$emit('open')" @keydown.space.prevent="$emit('open')" @click.prevent="hideTip(); $emit('open')" @mouseenter="showTip" @mouseleave="hideTip">
 			<div class="cover mr-2 is-flex-shrink-0 is-flex is-align-items-center none-click">
 				<b-icon icon="share" pack="casa"></b-icon>
 			</div>
@@ -35,7 +36,7 @@ export default {
 	methods: {
 		showTip() {
 			const rect = this.$refs.row?.getBoundingClientRect()
-			if (!rect || rect.width === 0) {
+			if (!rect || rect.width === 0 || window.innerWidth - rect.right < 136) {
 				return
 			}
 			const left = rect.right + 8

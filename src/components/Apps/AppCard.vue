@@ -227,7 +227,7 @@
 				<div class="has-text-centered is-flex is-justify-content-center is-flex-direction-column pt-5 pb-3px img-c">
 					<div class="is-flex is-justify-content-center">
 						<div class="is-relative">
-							<b-image :alt="statsBadge ? statsBadge.label : undefined" :class="dotClass(item.status, isLoading)" :src="item.icon"
+							<b-image :alt="statsBadge ? statsBadge.label : undefined" :class="dotClass(item.status, isLoading)" :src="systemIcon || item.icon"
 								:src-fallback="$asset('/img/app/default.svg')" class="is-64x64"
 								webp-fallback=".jpg" @click="!compact && openApp(item)" />
 							<!-- The number of active resource alerts, on the Statistics card only. Numbers only: the words are the icon's alt. -->
@@ -395,6 +395,20 @@ const REBUILD_TAG = 'rebuild:container:id'
 // or a second one, is an update started elsewhere (Update every app, the night run).
 const ASK_BEGIN_WINDOW_MS = 5 * 60 * 1000
 
+// Microsoft Fluent Color via Iconify. Keep the server's icon for unrecognized modules.
+const SYSTEM_ICONS = new Map([
+	['App Store', 'building-store'],
+	['Files', 'document-folder'],
+	[STATS_APP_NAME, 'data-bar-vertical-ascending'],
+	[VM_APP_NAME, 'laptop'],
+	[LOGS_APP_NAME, 'document-text'],
+	[SECURITY_APP_NAME, 'shield-checkmark'],
+	[FLEET_APP_NAME, 'building-multiple'],
+	[AI_ACCESS_APP_NAME, 'bot-sparkle'],
+	['module:router-admin', 'wifi'],
+	['module:wake-on-lan', 'clock-alarm'],
+])
+
 export default {
 	name: 'AppCard',
 	components: {
@@ -488,6 +502,10 @@ export default {
 	},
 
 	computed: {
+		systemIcon() {
+			const icon = this.item.app_type === 'system' && SYSTEM_ICONS.get(this.item.name)
+			return icon && this.$asset(`/img/app/fluent/${icon}.svg`)
+		},
 		// the owner's: an account's own session is refused by the server anyway
 		isAdmin() {
 			return this.$store.getters.isAdmin === true

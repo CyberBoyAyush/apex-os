@@ -3,7 +3,7 @@
 
 		<div :style="{ top: `${y}px`, left: `${x}px` }" class="action-btn context-menu">
 			<b-dropdown id="dr1" ref="dropDown" :animation="ani" :close-on-click="false" :mobile-modal="false"
-				:position="`is-${verticalPos}-${horizontalPos}`" aria-role="list" class="file-dropdown">
+				position="is-bottom-right" aria-role="list" class="file-dropdown">
 				<!-- Blank Start -->
 				<template v-if="!showDetail">
 					<!-- in a folder an account may only read: nothing to make, send or paste -->
@@ -19,13 +19,13 @@
 							{{ $t('New Folder') }}
 						</b-dropdown-item>
 
-						<hr class="dropdown-divider">
-						<b-dropdown-item id="upfileBtn" key="system-context2" aria-role="menuitem"
+						<hr v-if="!$demo" class="dropdown-divider">
+						<b-dropdown-item v-if="!$demo" id="upfileBtn" key="system-context2" aria-role="menuitem"
 							class="is-flex is-align-items-center " @click="uploadFile">
 							<b-icon class="mr-1" custom-size="mdi-18px" icon="file-upload-outline"></b-icon>
 							{{ $t('Upload Files') }}
 						</b-dropdown-item>
-						<b-dropdown-item id="upfolderBtn" key="system-context3" aria-role="menuitem"
+						<b-dropdown-item v-if="!$demo" id="upfolderBtn" key="system-context3" aria-role="menuitem"
 							class="is-flex is-align-items-center " @click="uploadFile">
 							<b-icon class="mr-1" custom-size="mdi-18px" icon="folder-upload-outline"></b-icon>
 							{{ $t('Upload Folder') }}
@@ -56,64 +56,65 @@
 				<!-- Item Start -->
 				<template v-else>
 					<b-dropdown-item key="file-context1" aria-role="menuitem" @click="download">
+						<Download />
 						{{ $t('Download') }}
 					</b-dropdown-item>
 					<b-dropdown-item v-if="showSingleEdit" key="file-context2" aria-role="menuitem" @click="copyPath">
-						{{ $t('Copy Path') }}
+						<Link2 />{{ $t('Copy Path') }}
 					</b-dropdown-item>
 					<b-dropdown-item v-if="showSingleEdit && !item.is_dir" key="file-context-checksum" aria-role="menuitem" @click="checksum">
-						{{ $t('Checksum (SHA-256)') }}
+						<Fingerprint />{{ $t('Checksum (SHA-256)') }}
 					</b-dropdown-item>
 					<b-dropdown-item v-if="showSingleEdit" key="file-context-star" aria-role="menuitem" @click="toggleStar">
-						{{ isStarred ? $t('Remove from Starred') : $t('Add to Starred') }}
+						<Star :fill="isStarred ? 'currentColor' : 'none'" />{{ isStarred ? $t('Remove from Starred') : $t('Add to Starred') }}
 					</b-dropdown-item>
 					<hr class="dropdown-divider">
 					<b-dropdown-item v-if="showSingleEdit && !isShared && !isMounted && filePanel.canChangeHere" key="file-context3"
 						aria-role="menuitem" @click="rename">
-						{{ $t('Rename') }}
+						<Pencil />{{ $t('Rename') }}
 					</b-dropdown-item>
 					<b-dropdown-item v-if="!isShared && !isMounted && filePanel.canChangeHere" key="file-context4" aria-role="menuitem"
 						@click="operate('move', items)">
-						{{ $t('Cut') }}
+						<Scissors />{{ $t('Cut') }}
 					</b-dropdown-item>
 					<b-dropdown-item key="file-context5" aria-role="menuitem" @click="operate('copy', items)">
-						{{ $t('Copy') }}
+						<Copy />{{ $t('Copy') }}
 					</b-dropdown-item>
 					<b-dropdown-item v-if="showSingleEdit && isWallpaperType" aria-role="menuitem"
 						@click="setAsWallpaper(item)">
-						{{ $t('Set as wallpaper') }}
+						<Wallpaper />{{ $t('Set as wallpaper') }}
 					</b-dropdown-item>
 					<template v-if="canExtract">
 						<hr class="dropdown-divider">
 						<b-dropdown-item v-if="filePanel.canChangeHere" aria-role="menuitem" data-extract-here @click="extractHere">
-							{{ $t('Extract here') }}
+							<FolderOpen />{{ $t('Extract here') }}
 						</b-dropdown-item>
 						<b-dropdown-item aria-role="menuitem" data-extract-to @click="extractTo">
-							{{ $t('Extract to…') }}
+							<FolderOutput />{{ $t('Extract to…') }}
 						</b-dropdown-item>
 					</template>
 					<template v-if="canCompress">
 						<hr class="dropdown-divider">
 						<b-dropdown-item v-for="format in filePanel.compressFormats" :key="`compress-${format}`" aria-role="menuitem"
 							:data-compress="format" @click="compress(format)">
-							{{ $t('Compress to {format}', { format: format.toUpperCase() }) }}
+							<FileArchive />{{ $t('Compress to {format}', { format: format.toUpperCase() }) }}
 						</b-dropdown-item>
 					</template>
 
 					<template v-if="item.is_dir && !filePanel.isAccount">
 						<hr class="dropdown-divider">
 						<b-dropdown-item v-if="!isShared" aria-role="menuitem" @click="shareFoler">
-							{{ $t('Share') }}
+							<Share2 />{{ $t('Share') }}
 						</b-dropdown-item>
 						<b-dropdown-item v-else aria-role="menuitem" class="has-text-danger" @click="unShare">
-							{{ $t('UnShare') }}
+							<Unlink />{{ $t('UnShare') }}
 						</b-dropdown-item>
 					</template>
 
 					<template v-if="!isShared && !isMounted && filePanel.canChangeHere">
 						<hr class="dropdown-divider">
 						<b-dropdown-item aria-role="menuitem" class="has-text-danger" @click="remove">
-							{{ $t('Delete') }}
+							<Trash2 />{{ $t('Delete') }}
 						</b-dropdown-item>
 					</template>
 
@@ -128,6 +129,7 @@
 <script>
 import escape from 'lodash/escape'
 import has from 'lodash/has'
+import { Copy, Download, FileArchive, Fingerprint, FolderOpen, FolderOutput, Link2, Pencil, Scissors, Share2, Star, Trash2, Unlink, Wallpaper } from 'lucide-vue-next'
 import PathPicker from '@/components/VirtualMachines/PathPicker.vue'
 import { mixin, wallpaperType } from '@/mixins/mixin'
 import { isArchive, parentOf } from '../archives'
@@ -135,14 +137,13 @@ import { ownerRoots, within } from '../shared/folderRoots'
 import ShareAccessModal from '../shared/ShareAccessModal.vue'
 
 export default {
+	components: { Copy, Download, FileArchive, Fingerprint, FolderOpen, FolderOutput, Link2, Pencil, Scissors, Share2, Star, Trash2, Unlink, Wallpaper },
 	mixins: [mixin],
 	inject: ['filePanel'],
 	data() {
 		return {
-			verticalPos: 'bottom',
-			horizontalPos: 'right',
-			x: Number,
-			y: Number,
+			x: 0,
+			y: 0,
 			showDetail: false,
 			showSingleEdit: true,
 			ani: 'fade1',
@@ -193,7 +194,7 @@ export default {
 			},
 			deep: true,
 		},
-		showDetial(val) {
+		showDetail(val) {
 			if (!val) {
 				this.assignBtn()
 			}
@@ -205,7 +206,7 @@ export default {
 	methods: {
 		open(event, item) {
 			this.item = item
-			const bounced = event.target.getAttribute('class').includes('dropdown-menu')
+			const bounced = event.target.closest('.dropdown-menu')
 			if (!bounced) {
 				this.showDetail = (item != undefined)
 				if (this.showDetail) {
@@ -222,20 +223,26 @@ export default {
 					}
 				}
 
-				this.$refs.dropDown.isActive = false
+				const anchor = event.target.getBoundingClientRect()
+				this.x = event.clientX || anchor.left
+				this.y = event.clientY || anchor.bottom
+				this.$refs.dropDown.isActive = true
 				this.$nextTick(() => {
-					this.x = event.clientX
-					this.y = event.clientY
-
-					const rightOffset = window.innerWidth - event.clientX - 128
-					this.horizontalPos = rightOffset > 0 ? 'right' : 'left'
-					const bottomOffset = window.innerHeight - event.clientY - 270
-					this.verticalPos = bottomOffset > 0 ? 'bottom' : 'top'
-					this.$refs.dropDown.isActive = true
+					const menu = this.$el.querySelector('.dropdown-menu')
+					const frame = this.$el.closest('.apex-files')?.getBoundingClientRect()
+					if (!menu || !frame)
+						return
+					// Measure translated labels and all available actions, including archive formats.
+					const bounds = menu.getBoundingClientRect()
+					this.x += Math.max(frame.left + 8, Math.min(bounds.left, frame.right - menu.offsetWidth - 8)) - bounds.left
+					this.y += Math.max(frame.top + 8, Math.min(bounds.top, frame.bottom - menu.offsetHeight - 8)) - bounds.top
+					menu.querySelector('.dropdown-content')?.scrollTo(0, 0)
 				})
 			}
 		},
 		assignBtn() {
+			if (this.$demo || !this.filePanel.canChangeHere)
+				return
 			this.$nextTick(() => {
 				this.filePanel.uploaderInstance.assignBrowse(document.getElementById('upfileBtn'))
 				this.filePanel.uploaderInstance.assignBrowse(document.getElementById('upfolderBtn'), true)

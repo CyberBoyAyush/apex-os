@@ -3,6 +3,15 @@
 // New builds serve from /img/wallpaper/wallpaper01.jpg (public/ folder, no hash)
 
 const BUILTIN_WALLPAPERS = [
+	{ name: 'Obsidian Silk', path: '/img/wallpaper/silk.jpg' },
+	// Colour grade of https://images.unsplash.com/photo-1506905925346-21bda4d32df4 (Unsplash License).
+	{ name: 'Alpenglow', path: '/img/wallpaper/ember.jpg' },
+	// https://images.unsplash.com/photo-1519681393784-d120267933ba
+	{ name: 'Orbit', path: '/img/wallpaper/orbit.jpg' },
+	// https://images.unsplash.com/photo-1469474968028-56623f02e42e
+	{ name: 'Copper Ridge', path: '/img/wallpaper/copper.jpg' },
+	// https://images.unsplash.com/photo-1500530855697-b586d89ba3ee
+	{ name: 'Red Canyon', path: '/img/wallpaper/canyon.jpg' },
 	{ name: 'Built-in wallpaper 1', path: '/img/wallpaper/wallpaper01.jpg' },
 	{ name: 'Built-in wallpaper 2', path: '/img/wallpaper/wallpaper02.jpg' },
 ]

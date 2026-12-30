@@ -10,13 +10,11 @@ export default {
 			isLoaded: false,
 			imageData: '',
 			isWide: true,
-			io: {},
-			inViewPort: false,
 		}
 	},
 	computed: {
 		showThumb() {
-			return (this.isLoaded && this.hasThumb(this.item)) || this.isSvg
+			return this.isLoaded && this.hasThumb(this.item)
 		},
 		isShared() {
 			const extensions = this.item.extensions
@@ -38,50 +36,48 @@ export default {
 			return this.showThumb ? '' : fileBadge(this.item)
 		},
 	},
-	watch: {
-		inViewPort(value) {
-			if (value) {
-				this.loadImage()
-			}
-		},
-	},
-	created() {
-		this.io = new IntersectionObserver((events) => {
-			const { target, isIntersecting } = events[0]
-			if (isIntersecting && !this.inViewPort) {
-				this.inViewPort = true
-				this.io.unobserve(target)
-			}
-		})
-	},
 	mounted() {
-		if (this.hasThumb(this.item)) {
-			this.io.observe(this.$el)
-		}
+		if (!this.hasThumb(this.item))
+			return
+		this.io = new IntersectionObserver(([entry]) => {
+			if (!entry.isIntersecting)
+				return
+			this.io.disconnect()
+			this.loadImage()
+		}, { rootMargin: '120px' })
+		this.io.observe(this.$el)
+	},
+	beforeUnmount() {
+		this.io?.disconnect()
+		if (this.thumbnail)
+			this.thumbnail.onload = null
 	},
 	methods: {
 		loadImage() {
 			if (this.isSvg) {
 				this.imageData = this.getFileUrl(this.item)
+				this.isLoaded = true
 				return
 			}
 			const imgUrl = this.getThumbUrl(this.item)
 			const img = new Image()
-			img.crossOrigin = location.host
-			img.src = imgUrl
+			this.thumbnail = img
+			img.crossOrigin = 'anonymous'
+			img.decoding = 'async'
 			img.onload = () => {
+				// Some backends return the original photograph for a thumbnail request.
+				const scale = Math.min(1, 512 / Math.max(img.width, img.height))
 				const canvas = document.createElement('canvas')
-				canvas.width = img.width
-				canvas.height = img.height
+				canvas.width = Math.max(1, Math.round(img.width * scale))
+				canvas.height = Math.max(1, Math.round(img.height * scale))
 				const ctx = canvas.getContext('2d')
-				ctx.drawImage(img, 0, 0, img.width, img.height)
+				ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
 				this.isWide = img.width > img.height
+				this.imageData = canvas.toDataURL('image/webp', 0.9)
 				this.isLoaded = true
-				this.imageData = canvas.toDataURL('image/png')
+				this.thumbnail = null
 			}
-			img.onerror = (e, s) => {
-				console.log(e, s)
-			}
+			img.src = imgUrl
 		},
 	},
 }

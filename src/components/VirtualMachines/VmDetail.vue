@@ -8,9 +8,11 @@
 					<h4 class="title is-5 mb-0 mr-2 one-line" :title="current.title">{{ current.title }}</h4>
 					<span class="_chip" :class="[{ 'is-ok': dot === 'start', 'is-warn': dot === 'busy' }]">{{ $t(label) }}</span>
 				</div>
-				<p class="is-size-7 has-text-full-03 one-line">
+				<p class="vm-summary is-size-7 has-text-full-03">
 					{{ current.name }} · {{ current.vcpus }} vCPU · {{ formatMemory(current.memory_mib, $i18n.locale) }}
-					<template v-if="current.network && current.network.ip"> · {{ current.network.ip }}</template>
+					<button v-if="current.network?.ip" type="button" class="copy-ip" :title="$t('Copy')" @click="$emit('copy', current.network.ip)">
+						{{ current.network.ip }} <Copy :size="13" aria-hidden="true" />
+					</button>
 				</p>
 			</div>
 			<b-button v-if="!$demo" rounded :disabled="!actions.console || busy" icon-left="console" size="is-small" type="is-primary"
@@ -21,35 +23,51 @@
 
 		<!-- power: the buttons the state allows, the rest in a menu -->
 		<div class="power-bar">
-			<b-button rounded v-if="actions.start" :loading="busy" icon-left="play" size="is-small" class="power-btn is-go"
-				@click="power('start')">{{ $t('Start') }}</b-button>
-			<b-button rounded v-if="actions.resume" :loading="busy" icon-left="play" size="is-small" class="power-btn is-go"
-				@click="power('resume')">{{ $t('Resume') }}</b-button>
-			<b-button rounded v-if="actions.shutdown" :disabled="busy" icon-left="power" size="is-small" class="power-btn is-stop"
-				@click="power('shutdown')">{{ $t('Shut down') }}</b-button>
-			<b-button rounded v-if="actions.reboot" :disabled="busy" icon-left="restart" size="is-small" class="power-btn is-restart"
-				@click="power('reboot')">{{ $t('Restart') }}</b-button>
-			<b-button rounded v-if="actions.forceOff" :disabled="busy" icon-left="alert-outline" size="is-small"
-				class="power-btn is-force" @click="power('force-off')">{{ $t('Force off') }}</b-button>
+			<b-button v-if="actions.start" :loading="busy" class="power-btn is-go"
+				@click="power('start')"><Play aria-hidden="true" />{{ $t('Start') }}</b-button>
+			<b-button v-if="actions.resume" :loading="busy" class="power-btn is-go"
+				@click="power('resume')"><Play aria-hidden="true" />{{ $t('Resume') }}</b-button>
+			<b-button v-if="actions.shutdown" :disabled="busy" class="power-btn"
+				@click="power('shutdown')"><Power aria-hidden="true" />{{ $t('Shut down') }}</b-button>
+			<b-button v-if="actions.reboot" :disabled="busy" class="power-btn"
+				@click="power('reboot')"><RotateCw aria-hidden="true" />{{ $t('Restart') }}</b-button>
+			<b-button v-if="actions.forceOff" :disabled="busy"
+				class="power-btn is-force" @click="power('force-off')"><OctagonAlert aria-hidden="true" />{{ $t('Force off') }}</b-button>
 
 			<div class="ml-auto is-flex">
-				<b-dropdown v-if="actions.pause || actions.reset" :mobile-modal="false" aria-role="list" position="is-bottom-left">
+				<b-dropdown v-if="actions.pause || actions.reset || actions.forceOff || actions.remove" :class="{ 'phone-actions': !actions.pause && !actions.reset }" :mobile-modal="false" aria-role="list" position="is-bottom-left">
 					<template #trigger>
-						<b-button rounded :disabled="busy" icon-left="dots-horizontal" size="is-small" :title="$t('More')" />
+						<b-button :disabled="busy" class="power-btn icon-action" :aria-label="$t('More')" :title="$t('More')"><Ellipsis aria-hidden="true" /></b-button>
 					</template>
 					<b-dropdown-item v-if="actions.pause" aria-role="listitem" @click="power('pause')">{{ $t('Pause') }}</b-dropdown-item>
 					<b-dropdown-item v-if="actions.reset" aria-role="listitem" class="has-text-danger" @click="power('reset')">
 						{{ $t('Force reset') }}
 					</b-dropdown-item>
+					<b-dropdown-item v-if="actions.forceOff" aria-role="listitem" :disabled="busy" class="phone-actions has-text-danger" @click="power('force-off')">
+						{{ $t('Force off') }}
+					</b-dropdown-item>
+					<b-dropdown-item v-if="actions.remove" aria-role="listitem" :disabled="busy" class="phone-actions has-text-danger" @click="$emit('action', 'delete', current)">
+						{{ $t('Delete') }}
+					</b-dropdown-item>
 				</b-dropdown>
 				<!-- asks first: the delete dialog says what goes and what stays -->
-				<b-button rounded v-if="actions.remove" :disabled="busy" :title="$t('Delete')" icon-left="delete-outline"
-					size="is-small" class="power-btn is-force ml-2" @click="$emit('action', 'delete', current)" />
+				<b-button v-if="actions.remove" :disabled="busy" :title="$t('Delete')" :aria-label="$t('Delete')"
+					class="power-btn is-force icon-action ml-2" @click="$emit('action', 'delete', current)"><Trash2 aria-hidden="true" /></b-button>
 			</div>
 		</div>
 
 		<b-message v-if="error" class="mb-3" size="is-small" type="is-danger">{{ error }}</b-message>
 
+		<div class="vm-section-picker">
+			<b-select v-model="tab" expanded :aria-label="$t('Virtual Machines')">
+				<option value="general">{{ $t('General') }}</option>
+				<option value="storage">{{ $t('Storage & CD') }}</option>
+				<option value="network">{{ $t('Network & ports') }}</option>
+				<option v-if="current.managed" value="usb">{{ $t('USB') }}</option>
+				<option v-if="current.managed && current.shares !== undefined" value="shares">{{ $t('Shared folders') }}</option>
+				<option v-if="current.managed" value="snapshots">{{ $t('Snapshots') }}</option>
+			</b-select>
+		</div>
 		<b-tabs v-model="tab" :animated="false" class="detail-tabs" size="is-small">
 			<!-- General: the name, what it runs, CPU and memory -->
 			<b-tab-item :label="$t('General')" value="general">
@@ -352,7 +370,7 @@
 					<p v-if="!(current.snapshots || []).length" class="is-size-7 has-text-full-03">{{ $t('No snapshots yet.') }}</p>
 
 					<div class="card-foot">
-						<b-field grouped group-multiline :message="off ? '' : $t('The VM pauses for an instant while the snapshot is taken.')" class="mb-0">
+						<b-field grouped group-multiline :message="off ? '' : $t('The VM pauses for an instant while the snapshot is taken.')" class="snapshot-form mb-0">
 							<b-input v-model="snapName" :disabled="!snapshotReady || snapBusy" :placeholder="$t('Snapshot name')" expanded
 								maxlength="128" :has-counter="false" size="is-small" @keyup.enter="takeSnapshot"></b-input>
 							<p class="control">
@@ -378,6 +396,7 @@
 </template>
 
 <script>
+import { Copy, Ellipsis, OctagonAlert, Play, Power, RotateCw, Trash2 } from 'lucide-vue-next'
 import vmApi from './api'
 import DownloadModal from './DownloadModal.vue'
 import NetworkField from './NetworkField.vue'
@@ -422,7 +441,7 @@ import {
 
 export default {
 	name: 'VmDetail',
-	components: { NetworkField, OsField, OsIcon, ResourcesFields },
+	components: { Copy, Ellipsis, NetworkField, OctagonAlert, OsField, OsIcon, Play, Power, ResourcesFields, RotateCw, Trash2 },
 	props: {
 		vm: { type: Object, required: true },
 		host: { type: Object, required: true },
@@ -434,7 +453,7 @@ export default {
 	},
 	// power, console and delete go to the page; changes to the VM come back
 	// through updated
-	emits: ['action', 'updated', 'imagesChanged'],
+	emits: ['action', 'updated', 'imagesChanged', 'copy'],
 	data() {
 		return {
 			tab: 'general',
@@ -842,7 +861,7 @@ export default {
 	.detail-head {
 		display: flex;
 		align-items: center;
-		margin-bottom: 0.75rem;
+		margin-bottom: 1.25rem;
 
 		.head-text {
 			min-width: 0;
@@ -858,36 +877,83 @@ export default {
 		flex-wrap: wrap;
 		gap: 0.5rem;
 		align-items: center;
-		margin-bottom: 0.75rem;
+		margin-bottom: 1.5rem;
 	}
 
-	// tinted like the mockup, in both themes
-	.power-btn {
-		// A thin frame in the button's own colour. From --tone, not from the text colour: a button that
-		// waits has its text made transparent, and its frame would go with it.
-		border: 1px solid color-mix(in srgb, var(--tone) 35%, transparent);
-		font-weight: 500;
+	.vm-summary {
+		display: flex;
+		align-items: center;
+		flex-wrap: wrap;
+		gap: 0 0.625rem;
+		overflow-wrap: anywhere;
+	}
+
+	.copy-ip {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.35rem;
+		font: inherit;
+		color: var(--casa-text-secondary);
+		padding: 0.25rem 0;
+		border: 0;
+		background: none;
+		cursor: pointer;
+		&:hover { color: var(--casa-accent); }
+	}
+
+	@media (min-width: 769px) {
+		.phone-actions, .vm-section-picker { display: none; }
+	}
+
+	@media (max-width: 768px) {
+		.snapshot-form :deep(.control.is-expanded) { flex-basis: 12rem; min-width: 0; }
+		.vm-section-picker {
+			:deep(.select), :deep(select) { height: 2.75rem; }
+			:deep(select) { font-weight: 600; }
+		}
+		.power-bar .button.is-force { display: none; }
+		.power-bar > .button { flex: 1; padding-inline: 0.55rem; }
+		.power-bar :deep(.dropdown-item) { padding: 0.85rem 1rem; }
+	}
+
+	.button.power-btn {
+		--tone: var(--casa-text);
+		--fill: var(--casa-hover-tint);
+		border: 0;
+		height: 2.375rem;
+		padding-inline: 0.875rem;
+		font-size: 0.8375rem;
+		font-weight: 550;
+		border-radius: 10px;
 		color: var(--tone);
-		background: transparent;
+		background: var(--fill);
+		transition: background 150ms, color 150ms;
 
+		:deep(> span) {
+			display: inline-flex;
+			align-items: center;
+			gap: 0.5rem;
+		}
+
+		svg { width: 1rem; height: 1rem; stroke-width: 1.85; }
+		&.icon-action { width: 2.375rem; padding: 0; }
 		&.is-go {
-			--tone: #1f9d4c;
-		}
-
-		&.is-stop {
-			--tone: #d9480f;
-		}
-
-		&.is-restart {
-			--tone: #b86e00;
+			--tone: var(--casa-accent);
+			--fill: var(--casa-selected);
 		}
 
 		&.is-force {
-			--tone: #e5484d;
+			--tone: #b32a32;
+			--fill: transparent;
 		}
 
-		&:hover {
+		&:hover:not(:disabled) {
 			background: color-mix(in srgb, var(--tone) 14%, transparent);
+		}
+
+		@media (max-width: 768px), (pointer: coarse) {
+			height: 2.75rem;
+			&.icon-action { width: 2.75rem; }
 		}
 	}
 

@@ -6,21 +6,6 @@
 			<casa-wallpaper v-show="!ownGround" :animate="isWelcome ? initAni : noneAni"></casa-wallpaper>
 			<!-- Background Layer End -->
 
-			<div v-if="!ownGround" class="base-bar is-flex"
-				style="background: linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, var(--casa-under-wallpaper) 100%);">
-				<!-- the footer bars give way to Desktop mode's taskbar, which shows them under About -->
-				<!-- BrandBar Start -->
-				<brand-bar v-if="!$store.state.isMobile && $route.path === '/' && $store.state.dashboardStyle !== 'desktop'"
-					v-animate-css="brandAni"></brand-bar>
-				<!-- BrandBar End -->
-				<!-- the owner's footer headlines (CasaOS#180): no call at all in another account's session -->
-				<feed-ticker v-if="!$store.state.isMobile && $route.path === '/' && $store.getters.isAdmin && $store.state.dashboardStyle !== 'desktop'" />
-				<!-- ContactBar Start -->
-				<contact-bar v-if="!$store.state.isMobile && $route.path === '/' && $store.state.dashboardStyle !== 'desktop'"
-					v-animate-css="contactAni"></contact-bar>
-				<!-- ContactBar End -->
-			</div>
-
 		</template>
 
 		<!-- Router View Start -->
@@ -42,9 +27,6 @@ import { defineAsyncComponent } from 'vue'
 import events from '@/events/events'
 import { knownLanguage } from '@/plugins/language'
 import AppIframe from './components/Apps/AppIframe.vue'
-import BrandBar from './components/BrandBar.vue'
-import ContactBar from './components/ContactBar.vue'
-import FeedTicker from './components/FeedTicker.vue'
 import CasaWallpaper from './components/wallpaper/CasaWallpaper.vue'
 import { mixin } from './mixins/mixin'
 import AppLauncherCheck from './views/AppLauncherCheck.vue'
@@ -81,13 +63,10 @@ const customIconConfig = {
 }
 
 // only the demo build carries the banner (CasaOS#362)
-const DemoBanner = import.meta.env.VUE_APP_DEMO === '1' ? defineAsyncComponent(() => import('./components/Demo/DemoBanner.vue')) : null
+const DemoBanner = import.meta.env.VUE_APP_DEMO === '1' && !import.meta.env.DEV ? defineAsyncComponent(() => import('./components/Demo/DemoBanner.vue')) : null
 
 export default {
 	components: {
-		BrandBar,
-		ContactBar,
-		FeedTicker,
 		CasaWallpaper,
 		AppIframe,
 		AppLauncherCheck,
@@ -104,14 +83,6 @@ export default {
 			initAni: {
 				classes: 'zoomOutIn',
 				duration: 2500,
-			},
-			brandAni: {
-				classes: 'fadeInLeft',
-				duration: 700,
-			},
-			contactAni: {
-				classes: 'fadeInRight',
-				duration: 700,
 			},
 			vh: '0px',
 			// this page runs in a frame of a desktop window (never in a tab, nor in another site's frame)
@@ -218,10 +189,5 @@ export default {
 		background-color: var(--casa-under-wallpaper);
 	}
 
-	& .base-bar {
-		position: fixed;
-		bottom: 0;
-		z-index: 10;
-	}
 }
 </style>

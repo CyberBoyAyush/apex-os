@@ -9,24 +9,25 @@
  * Copyright (c) 2023 by IceWhale, All Rights Reserved.
 -->
 <template>
-	<div class="is-flex is-align-items-center is-justify-content-center is-flex-direction-column">
-		<b-image :src="$asset('/img/sad.svg')" alt="pending" class="is-160x160 mb-2" />
-		<div>{{ $t(error) }}</div>
+	<div class="files-placeholder" role="alert">
+		<FolderX :size="46" :stroke-width="1.5" aria-hidden="true" />
+		<h4>{{ $t(error) }}</h4>
+		<button type="button" class="button is-dark" @click="$emit('retry')">{{ $t('Retry') }}</button>
 	</div>
 </template>
 
 <script>
+import { FolderX } from 'lucide-vue-next'
+
 export default {
 	name: 'ErrorHolder',
+	components: { FolderX },
 	props: {
 		error: {
 			type: String,
 			default: '',
 		},
 	},
+	emits: ['retry'],
 }
 </script>
-
-<style lang="scss" scoped>
-
-</style>

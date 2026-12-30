@@ -39,7 +39,7 @@ afterEach(() => {
 })
 
 describe('the top bar for an account that cannot manage the box', () => {
-	function bar(role) {
+	async function bar(role) {
 		wrapper = mount(TopBar, {
 			attachTo: document.body,
 			props: { initBarData: { lang: 'en_us', search_engine: 'https://duckduckgo.com/?q=', search_switch: true, recommend_switch: true, existing_apps_switch: true } },
@@ -50,7 +50,7 @@ describe('the top bar for an account that cannot manage the box', () => {
 					$t: key => key,
 					$te: () => true,
 					$i18n: { locale: 'en_us' },
-					$api: { sys: never$, users: never$, file: never$, ...pending('container', 'sync') },
+					$api: { sys: never$, users: never$, file: never$, ...pending('container', 'sync', 'updates') },
 					$EventBus: createEventBus(),
 					$messageBus: () => {},
 					$buefy: { modal: { open: vi.fn() }, toast: { open: vi.fn() } },
@@ -58,7 +58,9 @@ describe('the top bar for an account that cannot manage the box', () => {
 				},
 			},
 		})
-		return flushPromises()
+		await wrapper.get('button[aria-label="Settings"]').trigger('click')
+		await flushPromises()
+		expect(document.querySelector('.settings-window')).not.toBeNull()
 	}
 	const text = () => document.body.textContent
 	const managing = ['WebUI Port', 'Backup destinations', 'Docker data', 'Share accounts', 'Current version', 'System packages', 'New login page (beta)', 'Restart', 'Shutdown', 'Open the Terminal full screen']
@@ -67,7 +69,7 @@ describe('the top bar for an account that cannot manage the box', () => {
 		await bar('user')
 		for (const label of managing)
 			expect(text(), label).not.toContain(label)
-		expect(document.body.querySelector('.mdi-console, [icon="terminal-outline"], .casa-terminal-outline')).toBeNull()
+		expect(wrapper.find('.lucide-square-terminal').exists()).toBe(false)
 		// the display settings and the account's own entry stay
 		expect(text()).toContain('Show Search Bar')
 		expect(text()).toContain('Log out')
@@ -78,7 +80,7 @@ describe('the top bar for an account that cannot manage the box', () => {
 		await bar(role)
 		for (const label of managing)
 			expect(text(), label).not.toContain(label)
-		expect(document.body.querySelector('.mdi-console, [icon="terminal-outline"], .casa-terminal-outline')).toBeNull()
+		expect(wrapper.find('.lucide-square-terminal').exists()).toBe(false)
 		expect(text()).not.toContain('Accounts')
 	})
 
@@ -86,7 +88,7 @@ describe('the top bar for an account that cannot manage the box', () => {
 		await bar(role)
 		for (const label of managing)
 			expect(text(), label).toContain(label)
-		expect(wrapper.html()).toContain('terminal-outline')
+		expect(wrapper.find('.lucide-square-terminal').exists()).toBe(true)
 	})
 })
 

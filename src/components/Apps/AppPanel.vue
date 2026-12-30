@@ -1,6 +1,6 @@
 <template>
 	<div :class="{ 'narrow': currentSlide > 0, 'card-width': isFirstInstall, '_stepStoreList': currentSlide === 0, '_full-height': currentSlide == 1 && state == 'update' }"
-		class="modal-card">
+		class="modal-card app-workspace">
 		<!--    first setting！！ apps installation location -->
 		<template v-if="isFirstInstall">
 			<header class="modal-card-head b-line">
@@ -34,24 +34,22 @@
 		</template>
 		<!--    first setting have done!! -->
 		<template v-else>
-			<!-- Sidebar Start -->
-			<AppSideBar v-model="sidebarOpen" :overlay="true" :right="true" position="absolute">
-				<template #default="{ close }">
+			<transition name="store-pop" @after-leave="restoreStoreFocus">
+				<div v-if="sidebarOpen" class="store-overlay" @click.self="sidebarOpen = false">
 					<AppDetailInfo :app-detail-data="appDetailData"
 						:arch="arch"
 						:cate-menu="cateMenu"
-						:close="close"
+						:close="() => sidebarOpen = false"
 						:current-install-id="currentInstallId"
 						:installed-list="installedList"
 						:show-detail-swiper="showDetailSwiper"
 						@install="quickInstall"
 						@switchAppConfigContent="switchAppConfigContent" />
-				</template>
-			</AppSideBar>
-			<!-- Sidebar End -->
+				</div>
+			</transition>
 
 			<!-- Modal-Card Header Start -->
-			<header :class="{ 'setting-compose-panel': currentSlide == 1 && isCasa, '_one-line': currentSlide == 1 && state == 'update' }" class="modal-card-head _b-line has-tile">
+			<header :inert="sidebarOpen" :class="{ 'setting-compose-panel': currentSlide == 1 && isCasa, '_one-line': currentSlide == 1 && state == 'update' }" class="modal-card-head _b-line has-tile">
 				<span :class="{ 'is-plain': currentSlide > 0 }" class="_tile" aria-hidden="true">
 					<img v-if="headImage && failedHeadImage !== headImage" :src="headImage" alt="" class="_app-icon" @error="failedHeadImage = headImage">
 					<b-icon v-else :icon="headIcon" />
@@ -82,40 +80,40 @@
 						@click="currentSlide = 1" />
 
 					<b-tooltip v-if="showImportButton" :label="$t('Import')" position="is-bottom" type="is-dark">
-						<button class="icon-button mdi mdi-import" type="button" @click="showImportPanel"></button>
+						<button :aria-label="$t('Import')" class="icon-button mdi mdi-import" type="button" @click="showImportPanel"></button>
 					</b-tooltip>
 
 					<b-tooltip v-if="showTerminalButton && canWrite && !$demo"
 						:label="$t('Terminal & Logs')"
 						position="is-bottom"
 						type="is-dark">
-						<button class="icon-button mdi mdi-console" type="button" @click="showTerminalPanel()"></button>
+						<button :aria-label="$t('Terminal & Logs')" class="icon-button mdi mdi-console" type="button" @click="showTerminalPanel()"></button>
 					</b-tooltip>
 
 					<b-tooltip v-if="showExportButton"
 						:label="$t('Export ComposeFile')"
 						position="is-bottom"
 						type="is-dark">
-						<button class="icon-button mdi mdi-export-variant" type="button" @click="exportYAML"></button>
+						<button :aria-label="$t('Export ComposeFile')" class="icon-button mdi mdi-export-variant" type="button" @click="exportYAML"></button>
 					</b-tooltip>
 					<div v-if="currentSlide < 2"
 						class="is-flex is-align-items-center modal-close-container modal-close-container-line">
 						<DocsButton v-if="state === 'install' && currentSlide === 0" class="mr-2" page="apps/install-an-app" />
 						<NewTabButton v-if="state === 'install' && currentSlide === 0"
 							:params="{ store: sidebarOpen ? appDetailData.id : '' }" class="mr-2" page="appstore" />
-						<b-icon class="close-button" icon="close-outline" pack="casa" @click="requestClose" />
+						<button class="close-button" type="button" :aria-label="$t('Close')" @click="requestClose"><b-icon icon="close-outline" pack="casa" /></button>
 					</div>
 					<div v-else-if="currentSlide === 2" class="is-flex is-align-items-center">
-						<b-icon class="close-button" icon="close-outline" pack="casa" @click="requestClose" />
+						<button class="close-button" type="button" :aria-label="$t('Close')" @click="requestClose"><b-icon icon="close-outline" pack="casa" /></button>
 					</div>
 				</div>
 			</header>
 			<!-- Modal-Card Header End -->
 			<!-- Modal-Card Body Start -->
 			<!-- App Store List Start -->
-			<section v-if="currentSlide == 0" :class="{ _hideOverflow: !isCasa }" class="modal-card-body pt-3 _pl">
+			<section v-if="currentSlide == 0" :inert="sidebarOpen" :class="{ _hideOverflow: !isCasa }" class="modal-card-body store-catalog pt-3 _pl">
 				<template v-if="!isLoadError">
-					<template v-if="recommendList.length > 0">
+					<template v-if="recommendList.length > 0 && !searchKey.trim()">
 						<section class="settings-card _featured">
 							<h3 class="title is-6 mb-3">
 								{{ $t('Featured Apps') }}
@@ -185,7 +183,7 @@
 					<!-- Featured Slider End -->
 
 					<!-- List condition Start -->
-					<div class="is-flex mt-5 mb-5 is-justify-content-center">
+					<div class="store-tools is-flex is-align-items-center">
 						<!-- Cate Start -->
 						<transition name="slide-fade">
 							<div v-if="!activeAppStoreSourceInput || !isMobile"
@@ -261,25 +259,15 @@
 						</transition>
 						<!-- Author End -->
 
-						<transition name="search-fade">
-							<b-icon v-if="searchAndSourcesStatus === 'showSources'"
-								class="is-flex is-align-self-center ml-2 is-clickable"
-								icon="search-outline"
-								pack="casa"
-								@click="searchAndSourcesStatusController" />
-						</transition>
-						<transition name="search-fade">
-							<b-input v-if="searchAndSourcesStatus !== 'showSources'"
-								ref="search_app"
-								v-on-click-outside="resetSearchAndSourcesStatus"
-								:placeholder="$t('Search an app...')"
-								class="app-search ml-2"
-								@update:model-value="debounceSearchInput"
-								@keyup.enter="counterPatchGetStoreList++" />
-						</transition>
+						<b-input ref="search_app"
+							v-model="searchKey"
+							:placeholder="$t('Search apps')"
+							:aria-label="$t('Search apps')"
+							type="search"
+							icon="magnify"
+							class="app-search" />
 						<div class="is-flex-grow-1"></div>
 						<AppStoreSourceManagement v-if="canWrite"
-							v-show="searchAndSourcesStatus !== 'showSearch'"
 							:total-apps="pageList.length"
 							class="ml-2"
 							@refreshAppStore="getStoreList"
@@ -288,11 +276,16 @@
 
 					<!-- List condition End -->
 					<!-- App list Start -->
+					<div v-if="!isLoading && !filteredPageList.length && !filteredCommunity.length" class="app-empty" role="status">
+						{{ $t('No app matches') }}
+						<button v-if="searchKey" type="button" @click="searchKey = ''">{{ $t('Clear') }}</button>
+					</div>
 					<div class="columns f-list is-multiline is-mobile pb-3 mb-5">
 						<div v-for="(item, index) in filteredPageList"
 							:key="index + item.title + item.id"
 							class="column app-item is-one-quarter">
-							<div class="settings-card has-chip _store-app">
+							<div class="settings-card has-chip _store-app" tabindex="0" role="group" :aria-label="item.title"
+								@keydown.enter.self="showAppDetial(item.id)" @keydown.space.self.prevent="showAppDetial(item.id)">
 								<div class="is-flex">
 									<div class="mr-4 is-clickable" @click="showAppDetial(item.id)">
 										<b-image :src="item.icon"
@@ -344,7 +337,7 @@
 					<!-- App list End -->
 
 					<!-- Community App List Start -->
-					<template v-if="communityList.length > 0">
+					<template v-if="filteredCommunity.length > 0">
 						<h3 class="title is-5 has-text-weight-normal">
 							{{ $t('Community Apps') }}
 						</h3>
@@ -357,7 +350,7 @@
 						</h3>
 
 						<div class="columns f-list is-multiline is-mobile pb-3 mb-5">
-							<div v-for="(item, index) in communityList"
+							<div v-for="(item, index) in filteredCommunity"
 								:key="index + item.title + item.id"
 								class="column is-one-quarter">
 								<div class="is-flex is-align-items-center">
@@ -645,7 +638,7 @@
 			<!-- Modal-Card Body End -->
 		</template>
 		<!-- Modal-Card Footer Start -->
-		<footer :class="{ 'is-justify-content-center': currentSlide == 0 }"
+		<footer v-if="isFirstInstall || currentSlide !== 0" :class="{ 'is-justify-content-center': currentSlide == 0 }"
 			class="modal-card-foot is-flex is-align-items-center">
 			<!-- the save bar of the settings form (CasaOS#275): whether something changed, and the way back -->
 			<p v-if="saveBar" aria-live="polite" class="is-flex-grow-1 is-size-7 mr-3 save-bar-status" data-save-status role="status">
@@ -707,9 +700,7 @@
 </template>
 
 <script>
-import { vOnClickOutside } from '@vueuse/components'
 import FileSaver from 'file-saver'
-import debounce from 'lodash/debounce'
 import escape from 'lodash/escape'
 import isNull from 'lodash/isNull'
 import orderBy from 'lodash/orderBy'
@@ -742,7 +733,6 @@ import { ice_i18n } from '@/mixins/base/common-i18n'
 import { listEngines } from '@/service/engines'
 import ImportPanel from '../forms/ImportPanel.vue'
 import { withInstallEnv } from '../forms/installEnv'
-import AppSideBar from './AppSideBar.vue'
 import AppTerminalPanel from './AppTerminalPanel.vue'
 
 const data = [
@@ -782,7 +772,6 @@ export default {
 		AppStoreSourceManagement,
 		AppVisibility: defineAsyncComponent(() => import('@/components/Apps/AppVisibility.vue')),
 		AppDetailInfo,
-		AppSideBar,
 		LottieAnimation,
 		Swiper,
 		SwiperSlide,
@@ -795,9 +784,6 @@ export default {
 		GitRepoTab,
 		VeeField,
 		VeeForm,
-	},
-	directives: {
-		OnClickOutside: vOnClickOutside,
 	},
 	mixins: [business_ShowNewAppTag, business_OpenThirdApp],
 	props: {
@@ -870,6 +856,7 @@ export default {
 			currentInstallAppProgressTotals: {},
 
 			sidebarOpen: false,
+			storeFocus: null,
 			cancelButtonText: 'Cancel',
 			totalMemory: 0,
 			networks: [],
@@ -993,7 +980,6 @@ export default {
 			totalPercentage: 0,
 			installedList: [],
 			counterPatchGetStoreList: 0,
-			searchAndSourcesStatus: '',
 			activeAppStoreSourceInput: false,
 		}
 	},
@@ -1087,17 +1073,10 @@ export default {
 			return this.arch
 		},
 		filteredPageList() {
-			if (Object.keys(this.pageList).length === 0)
-				return []
-			return this.pageList.filter((app) => {
-				const keywords = (app.title + app.tagline)?.toLocaleLowerCase() ?? ''
-				for (const term of this.searchKey.split(' ')) {
-					if (keywords.includes(term.toLocaleLowerCase())) {
-						return true
-					}
-				}
-				return false
-			})
+			return this.matchingApps(this.pageList)
+		},
+		filteredCommunity() {
+			return this.matchingApps(this.communityList)
 		},
 		isMobile() {
 			return this.$store.state.isMobile
@@ -1238,32 +1217,26 @@ export default {
 		this.currentSlide === 0
 		&& !this.isMobile
 		&& this.$nextTick().then(() => {
-			this.$refs.search_app.$el.children[0].focus()
+			this.$refs.search_app?.focus()
 		})
-		this.searchAndSourcesStatusController()
 	},
 	methods: {
-		resetSearchAndSourcesStatus() {
-			switch (this.isMobile) {
-				case true:
-					this.searchAndSourcesStatus = 'showSources'
-					break
-				case false:
-					this.searchAndSourcesStatus = 'showAll'
-					break
-			}
+		matchingApps(list) {
+			if (!Array.isArray(list))
+				return []
+			const terms = this.searchKey.trim().toLocaleLowerCase().split(/\s+/)
+			if (!terms[0])
+				return list
+			return list.filter((app) => {
+				const text = [app.title, app.id, app.tagline, app.category, app.developer].join(' ').toLocaleLowerCase()
+				return terms.every(term => text.includes(term))
+			})
 		},
-		searchAndSourcesStatusController() {
-			// Status for three. One of them is "showSearch", "showSources", "showAll"
-			if (this.isMobile && this.searchAndSourcesStatus === 'showSources') {
-				this.searchAndSourcesStatus = 'showSearch'
-			} else if (this.isMobile) {
-				this.searchAndSourcesStatus = 'showSources'
-			} else {
-				this.searchAndSourcesStatus = 'showAll'
-			}
+		restoreStoreFocus() {
+			if (!this.sidebarOpen && this.currentSlide === 0 && this.storeFocus?.isConnected)
+				this.storeFocus.focus({ preventScroll: true })
+			this.storeFocus = null
 		},
-
 		refreshAppStoreSourceManagementSizeStatus(status) {
 			if (status === 'active_input_state') {
 				this.activeAppStoreSourceInput = true
@@ -1370,6 +1343,7 @@ export default {
 					const main_app_info = list[id]
 					return {
 						id,
+						developer: main_app_info.developer,
 						category: main_app_info.category,
 						icon: main_app_info.icon,
 						tagline: ice_i18n(main_app_info.tagline),
@@ -1396,6 +1370,7 @@ export default {
 		 * @return {*} void
 		 */
 		async showAppDetial(id) {
+			this.storeFocus = document.activeElement
 			this.isLoading = true
 			let { min_memory, compose } = await this.$openAPI.appManagement.appStore.composeApp(id).then((res) => {
 				// A district that is reserved for resource.
@@ -1963,9 +1938,15 @@ export default {
 		// draft is open. With a dialog already open, Escape belongs to the dialog. Outside a modal (the App Store tab) it does nothing.
 		// a question or the toolkit window on top takes the key: it is still in the page at the keyup of the press that closed it
 		onEscape(event) {
-			if (event.key !== 'Escape' || document.querySelector('.dialog, .nvidia-toolkit-modal') || !this.$el?.closest?.('.modal')) {
+			if (event.key !== 'Escape' || document.querySelector('.dialog, .nvidia-toolkit-modal, .viewer-in')) {
 				return
 			}
+			if (this.sidebarOpen) {
+				this.sidebarOpen = false
+				return
+			}
+			if (!this.$el?.closest?.('.modal'))
+				return
 			if (this.editorState.isDirty || this.state === 'install') {
 				this.requestClose()
 			}
@@ -2143,9 +2124,6 @@ export default {
 		updateDockerComposeServiceName(val) {
 			this.dockerComposeServiceName = val
 		},
-		debounceSearchInput: debounce(function (e) {
-			this.searchKey = e
-		}, 250),
 	},
 
 	unmounted() {
@@ -2634,19 +2612,12 @@ export default {
     }
 }
 
-.slide-fade-enter-active,
-.search-fade-enter-active {
+.slide-fade-enter-active {
     transition: all 0.3s ease-out;
 }
 
-.slide-fade-leave-active,
-search-fade-leave-active {
+.slide-fade-leave-active {
     transition: opacity 0s;
-}
-
-.search-fade-enter-from {
-    transform: translateY(-20px);
-    opacity: 0;
 }
 
 .slide-fade-enter-from {

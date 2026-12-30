@@ -11,9 +11,10 @@
 <template>
 	<div :class="coverType(item)">
 		<transition name="fade">
-			<img v-if="showThumb" key="thumb" :class="isWide ? 'thumb-w' : 'thumb-h'" :src="imageData" alt="folder"
+			<FolderArt v-if="item.is_dir" :item="item" />
+			<img v-else-if="showThumb" key="thumb" :class="isWide ? 'thumb-w' : 'thumb-h'" :src="imageData" alt=""
 				class="is-absolute">
-			<img v-else key="icon" :class="iconType(item)" :src="getIconFile(item)" alt="folder" class=" is-absolute">
+			<img v-else key="icon" :class="iconType(item)" :src="getIconFile(item)" alt="" class=" is-absolute">
 		</transition>
 		<div class="overlay-layer">
 			<span v-if="badge" class="file-badge" data-file-badge>{{ badge }}</span>
@@ -26,8 +27,10 @@
 <script>
 import IconContainerMixin from '@/mixins/IconContainerMixin'
 import { mixin } from '@/mixins/mixin'
+import FolderArt from './FolderArt.vue'
 
 export default {
+	components: { FolderArt },
 	mixins: [mixin, IconContainerMixin],
 }
 </script>

@@ -57,8 +57,8 @@ beforeEach(() => {
 })
 
 describe('readThemePreference', () => {
-	it('follows the system when nothing is stored', () => {
-		expect(readThemePreference(fakeStorage({}))).toBe('system')
+	it('uses dark on first visit', () => {
+		expect(readThemePreference(fakeStorage({}))).toBe('dark')
 	})
 
 	it('reads a stored choice back', () => {

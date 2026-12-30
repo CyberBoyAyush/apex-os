@@ -2,7 +2,7 @@
 	<div class="li">
 		<div v-if="item.visible" :class="{ 'active': isActived, 'is-unavailable': item.unavailable }"
 			:title="item.unavailable ? $t('Not available: it may have been moved or deleted') : null"
-			class="is-flex list-item new-list-item" @click="open(item.path)">
+			class="is-flex list-item new-list-item" role="button" tabindex="0" @keydown.enter.self="open(item.path)" @click="open(item.path)">
 			<div class="cover mr-2 is-flex-shrink-0 is-relative is-flex is-align-items-center">
 				<template v-if="item.icon !== 'danger'">
 					<b-icon v-if="isIconFont" :class="iconColor" :icon="item.icon" :pack="item.pack"

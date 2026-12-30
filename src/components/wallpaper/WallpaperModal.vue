@@ -29,15 +29,15 @@
 						</div>
 					</div>
 
-					<div class="columns is-mobile mt-1 mb-0 is-variable is-2">
-						<div v-for="(item, index) in wallpaperItems" :key="`wallpaper${index}`" class="column">
-							<div :class="{ active: checkActive(item.path) }" class="image-list-item is-clickable"
-								@click="changeWallpaper(item.path)">
-								<b-image :src="item.path"></b-image>
-							</div>
-						</div>
+					<div class="wallpaper-gallery">
+						<button v-for="item in wallpaperItems" :key="item.path" :aria-pressed="checkActive(item.path)"
+							:class="{ active: checkActive(item.path) }" class="image-list-item is-clickable" type="button"
+							@click="changeWallpaper(item.path)">
+							<img :src="item.path" alt="">
+							<span>{{ item.name }}</span>
+						</button>
 
-						<div class="column is-relative is-one-quarter">
+						<div class="is-relative">
 							<div :class="{ active: checkActiveFrom('Upload') }" class="upload-button-container is-clickable">
 								<div id="upload-wallpaper"
 									class="upload-button is-flex is-flex-direction-column is-align-items-center is-justify-content-center has-text-centered">
@@ -51,7 +51,7 @@
 						</div>
 
 						<!-- no picture, a plain colour (CasaOS#258): the browser's colour picker covers the tile -->
-						<div class="column is-relative is-one-quarter">
+						<div class="is-relative">
 							<div :class="{ active: checkActiveFrom('Colour') }" class="upload-button-container colour-button-container">
 								<div class="upload-button is-flex is-flex-direction-column is-align-items-center is-justify-content-center has-text-centered">
 									<span :style="{ backgroundColor: colour }" class="colour-swatch"></span>
@@ -324,11 +324,33 @@ export default {
 </script>
 
 <style lang="scss" scoped>
+.wallpaper-gallery {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 0.55rem;
+	@include mobile { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.image-list-item {
+	position: relative;
+	padding: 0;
+	background: #131315;
+	min-height: 5rem;
+	aspect-ratio: 1.6;
+	img { width: 100%; height: 100%; object-fit: cover; }
+	span {
+		position: absolute;
+		inset: auto 0 0;
+		padding: 0.8rem 0.2rem 0.3rem;
+		background: linear-gradient(transparent, #000c 58%);
+		color: white;
+		font: 500 0.7rem/1.3 var(--casa-font);
+	}
+}
+
 .preview-card {
-	margin-left: 2.625rem;
-	margin-right: 2.625rem;
-	margin-top: 1.5rem;
-	margin-bottom: 3rem;
+	margin: 0 auto 1rem;
+	max-width: 50vh;
 	border: 6px solid transparent;
 	border-radius: 16px;
 	background-clip: padding-box, border-box;

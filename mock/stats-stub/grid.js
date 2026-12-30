@@ -64,7 +64,8 @@ function anApp(name, title, port, image) {
 	return {
 		name,
 		title: { en_us: title },
-		icon: '',
+		// Local copies from Dashboard Icons; the demo makes no external requests.
+		icon: `/img/demo/${name}.png`,
 		status: 'running',
 		app_type: 'v2app',
 		author_type: 'by_casaos',

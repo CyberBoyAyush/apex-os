@@ -71,7 +71,7 @@ describe('metric cards', () => {
 		expect(wrapper.find('[data-key="mem"] .card-value').text()).toMatch(/^49 %\s*2 GB used$/)
 		expect(text(wrapper, 'mem')).toContain('1.5 GB free')
 		expect(text(wrapper, 'storage')).toContain('100 GB')
-		expect(wrapper.find('[data-key="storage"] .card-value').text()).toMatch(/^40 %\s*40 GB used$/)
+		expect(wrapper.find('[data-key="storage"] .card-value').text()).toMatch(/^40 %\s*40 GB \/ 100 GB used$/)
 		expect(text(wrapper, 'storage')).toContain('60 GB free')
 		expect(wrapper.find('[data-key="storage"] button.drives-toggle').text()).toBe('3 drives')
 		expect(text(wrapper, 'storage')).toContain('Read 1 MB/s')

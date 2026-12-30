@@ -2,10 +2,11 @@
 // backend.js, so no server of ours is reached. `vite build --mode demo` emits it as one classic file at the
 // site's root (/sw.js); the dev server serves it as a module.
 import { answer, newDemoState } from './backend.js'
+import { previewFiles, previewRead, seedPreview } from './preview.js'
 import { loadState, saveState } from './store.js'
 
 // eslint-disable-next-line no-undef
-const KEY = typeof __DEMO_BUILD__ === 'string' ? __DEMO_BUILD__ : 'dev'
+const KEY = typeof __DEMO_BUILD__ === 'string' ? __DEMO_BUILD__ : 'dev-apex'
 const API = /^\/v[123]\//
 const HEADERS = { 'X-Demo': '1' }
 
@@ -18,6 +19,8 @@ const ready = loadState(KEY).then(saved => saved, () => {
 	return undefined
 }).then((saved) => {
 	state = saved ?? newDemoState()
+	if (!saved && import.meta.env.DEV)
+		seedPreview(state.grid)
 })
 // a box that is not kept refuses the writes: a save it answered would be gone when the worker stops
 const keep = () => saving ? saveState(KEY, state) : Promise.reject(new Error('this browser does not keep the demo\'s box'))
@@ -46,7 +49,10 @@ async function respond(request, url, event) {
 	const write = request.method !== 'GET'
 	// shortcut: two writes at once from two tabs may undo each other on a failed save; the demo has one visitor
 	const before = write ? structuredClone(state) : null
-	const out = answer({ method: request.method, path: url.pathname, query: Object.fromEntries(url.searchParams), body, accept: request.headers.get('accept') ?? '' }, state)
+	const input = { method: request.method, path: url.pathname, query: Object.fromEntries(url.searchParams), body, accept: request.headers.get('accept') ?? '' }
+	const out = (import.meta.env.DEV && !write && previewFiles(input)) || answer(input, state)
+	if (import.meta.env.DEV && !write && out.status === 200)
+		previewRead(url.pathname, out)
 	if (write && out.status < 400) {
 		// a save is answered once it is kept; one that could not be kept is undone
 		try {

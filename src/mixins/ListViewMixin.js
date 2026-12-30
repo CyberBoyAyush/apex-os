@@ -1,10 +1,10 @@
-import Hitbox from 'hitbox-js'
 import pull from 'lodash/pull'
 import events from '@/events/events'
 import VueBreakpointMixin from '@/mixins/breakpoint'
 
 export default {
 	mixins: [VueBreakpointMixin],
+	emits: ['change', 'gotoFolder', 'showDetailModal', 'reload', 'reorder'],
 	props: {
 		listData: Array,
 		isLoading: Boolean,
@@ -16,14 +16,22 @@ export default {
 			isShift: false, // If Press SHIFT
 			isCtrl: false, // If Press CTRL
 			isShowSeBox: false,
-			lipL: 0,
-			lipT: 0,
-			hitboxWatcher: null,
 		}
 	},
+	watch: {
+		// Indices change on sort, navigation and remounting in another view.
+		listData: {
+			immediate: true,
+			handler(items) {
+				if (this.drag)
+					this.onDragSelectionStop()
+				this.selectList = (items || []).flatMap((item, index) => item.isSelected ? [index] : [])
+			},
+		},
+	},
 	mounted() {
-		this.selectBox = document.getElementById(this.SELECT_BOX)
-		this.parentBox = document.getElementById(this.PARENT_BOX)
+		this.parentBox = this.$el
+		this.selectBox = this.parentBox.querySelector(`#${this.SELECT_BOX}`)
 		window.addEventListener('resize', this.onResize)
 		this.$EventBus.$on(events.AFTER_FILES_ENTER, this.onResize)
 
@@ -33,7 +41,6 @@ export default {
 			this.observer.observe(this.parentBox)
 		}
 
-		this.hitboxCheck()
 		window.addEventListener('keydown', this.onKeydown)
 		window.addEventListener('keyup', this.onKeyup)
 		window.addEventListener('blur', this.blur)
@@ -51,7 +58,7 @@ export default {
 		 */
 		onResize() {
 			if (this.isGird) {
-				const cw = document.getElementById(this.CARD_CONTAINER).clientWidth
+				const cw = this.parentBox.querySelector(`#${this.CARD_CONTAINER}`).clientWidth
 				this.cols = Math.max(1, Math.floor(cw / this.CARD_WIDTH))
 				this.colStyle.width = `${(100 / this.cols).toString()}%`
 			}
@@ -77,15 +84,6 @@ export default {
 		},
 
 		/**
-		 * @description: Update parent box horizontal and vertical coordinates in real time when the page scrolls
-		 * @return {*}
-		 */
-		onScroll() {
-			this.lipT = document.querySelector('.select-parent').getBoundingClientRect().top
-			this.lipL = document.querySelector('.select-parent').getBoundingClientRect().left
-		},
-
-		/**
 		 * @description: Handling keyboard press events
 		 * @param {Event} event
 		 * @return {*}
@@ -104,6 +102,8 @@ export default {
 			}
 		},
 		blur() {
+			if (this.drag)
+				this.onDragSelectionStop()
 			// make sure release shift and ctrl
 			this.isShift = false
 			this.isCtrl = false
@@ -124,24 +124,33 @@ export default {
 		 * @return {*}
 		 */
 		onDragSelectionStart(event) {
-			// if target is action bution or select return false
-			const targetClass = event.target.getAttribute('class')
-			if (targetClass.includes('mdi-dots') || targetClass.includes('check')) {
-				return false
-			}
-
-			if (!this.isCtrl && !this.isShift && this.selectList.length != 0) {
+			if (event.button !== 0 || !this.listData.length || event.target.closest('button, [role="button"], .dropdown, .checkbox-container'))
+				return
+			if (!event.ctrlKey && !event.metaKey && !event.shiftKey && this.selectList.length) {
 				this.selectList = []
 				this.process()
 			}
-			this.onScroll()
-			this.downX = event.clientX - this.lipL
-			this.downY = event.clientY - this.lipT
-			this.selectBox.style.left = `${this.downX}px`
-			this.selectBox.style.top = `${this.downY}px`
+			// Measure once, in content coordinates. Scrolling changes only the parent's origin.
+			const parent = this.selectBox.parentElement
+			const origin = parent.getBoundingClientRect()
+			this.drag = {
+				x: event.clientX - origin.left,
+				y: event.clientY - origin.top,
+				initial: [...this.selectList],
+				targets: Array.from(parent.querySelectorAll(this.SELECT_ITEM), (el) => {
+					const rect = el.getBoundingClientRect()
+					return {
+						index: Number(el.dataset.rel),
+						left: rect.left - origin.left,
+						right: rect.right - origin.left,
+						top: rect.top - origin.top,
+						bottom: rect.bottom - origin.top,
+					}
+				}),
+			}
 			document.body.addEventListener('mousemove', this.onDragSelection)
 			document.body.addEventListener('mouseup', this.onDragSelectionStop)
-			this.parentBox.addEventListener('scroll', this.onScroll)
+			this.parentBox.addEventListener('scroll', this.onDragSelection)
 		},
 
 		/**
@@ -150,11 +159,34 @@ export default {
 		 * @return {*}
 		 */
 		onDragSelection(event) {
+			const drag = this.drag
+			if (event.type === 'mousemove')
+				drag.pointer = event
+			if (!drag.pointer)
+				return
+			const origin = this.selectBox.parentElement.getBoundingClientRect()
+			const x = drag.pointer.clientX - origin.left
+			const y = drag.pointer.clientY - origin.top
+			const left = Math.min(x, drag.x)
+			const top = Math.min(y, drag.y)
+			const right = Math.max(x, drag.x)
+			const bottom = Math.max(y, drag.y)
 			this.isShowSeBox = true
-			this.selectBox.style.left = `${Math.min((event.clientX - this.lipL), this.downX)}px`
-			this.selectBox.style.top = `${Math.min((event.clientY - this.lipT), this.downY)}px`
-			this.selectBox.style.width = `${Math.abs(this.downX - (event.clientX - this.lipL))}px`
-			this.selectBox.style.height = `${Math.abs(this.downY - (event.clientY - this.lipT))}px`
+			Object.assign(this.selectBox.style, {
+				left: `${left}px`,
+				top: `${top}px`,
+				width: `${right - left}px`,
+				height: `${bottom - top}px`,
+			})
+			const selected = new Set(drag.initial)
+			for (const item of drag.targets) {
+				if (left < item.right && right > item.left && top < item.bottom && bottom > item.top)
+					selected.add(item.index)
+			}
+			if (selected.size !== this.selectList.length || this.selectList.some(index => !selected.has(index))) {
+				this.selectList = [...selected]
+				this.process()
+			}
 		},
 
 		/**
@@ -162,11 +194,13 @@ export default {
 		 * @return {*}
 		 */
 		onDragSelectionStop() {
+			this.drag = null
 			this.isShowSeBox = false
 			this.selectBox.style.width = `${0}px`
 			this.selectBox.style.height = `${0}px`
 			document.body.removeEventListener('mousemove', this.onDragSelection)
 			document.body.removeEventListener('mouseup', this.onDragSelectionStop)
+			this.parentBox.removeEventListener('scroll', this.onDragSelection)
 		},
 
 		/**
@@ -223,42 +257,13 @@ export default {
 		},
 
 		/**
-		 * @description: Detect if the box is covered
-		 * @return {*}
-		 */
-		hitboxCheck() {
-			this.hitboxWatcher = new Hitbox({
-				elements: this.selectBox,
-				targetElements: this.SELECT_ITEM,
-			})
-
-			this.hitboxWatcher.onCollisionStart((collision) => {
-				const index = collision.targetElement.getAttribute('data-rel')
-				this.selectList.push(Number(index))
-				this.process()
-			})
-
-			this.hitboxWatcher.onCollisionEnd((collision) => {
-				const index = collision.targetElement.getAttribute('data-rel')
-				if (this.isShowSeBox) {
-					pull(this.selectList, Number(index))
-					this.process()
-				}
-			})
-		},
-
-		/**
 		 * @description: Reset all selected states
 		 * @return {*}
 		 */
 		process() {
+			const selected = new Set(this.selectList)
 			this.listData.forEach((item, index) => {
-				item.isSelected = false
-				this.selectList.forEach((o) => {
-					if (o === index) {
-						item.isSelected = true
-					}
-				})
+				item.isSelected = selected.has(index)
 			})
 			this.updateDatas()
 		},
@@ -289,9 +294,9 @@ export default {
 
 	beforeUnmount() {
 		this.observer?.disconnect()
-		document.body.removeEventListener('mousemove', this.onDragSelection)
-		document.body.removeEventListener('mouseup', this.onDragSelectionStop)
-		this.parentBox.removeEventListener('scroll', this.onScroll)
+		this.$EventBus.$off?.(events.AFTER_FILES_ENTER, this.onResize)
+		if (this.drag)
+			this.onDragSelectionStop()
 		window.removeEventListener('keydown', this.onKeydown)
 		window.removeEventListener('keyup', this.onKeyup)
 		window.removeEventListener('resize', this.onResize)

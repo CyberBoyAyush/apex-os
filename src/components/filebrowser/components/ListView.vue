@@ -10,7 +10,7 @@
 					<slot></slot>
 				</div>
 				<!-- Empty Content Slot End -->
-				<div class="select-parent">
+				<div v-show="listData.length" class="select-parent">
 					<!-- Table header Start -->
 					<div class="table-thead is-unselectable">
 						<div class="tr-wrapper">
@@ -18,7 +18,7 @@
 								<div class="th"></div>
 								<template v-for="header in headerList" :key="header.sort">
 									<div v-if="isMobile ? header.showOnMobile : true" class="th"
-										@click="onHeaderClick(header)">
+										role="button" tabindex="0" @keydown.enter.prevent="onHeaderClick(header)" @click="onHeaderClick(header)">
 										<div class="one-line">{{ $t(header.text) }}</div>
 										<b-icon v-show="sort === header.sort" :icon="order === 'asc' ? 'menu-up' : 'menu-down'"
 											class="is-18 ml-1" custom-size="casa-18px">
@@ -31,18 +31,20 @@
 					<!-- Table header End -->
 					<!-- Table body Start -->
 					<div class="tbody card-container">
-						<div v-for="(item, index) in listData" :key="`list-${index}${item.name}`" :data-rel="index"
+						<div v-for="(item, index) in listData" :key="item.path" :data-rel="index"
 							class="tr-wrapper rdata">
 							<div :class="{
 									isCutting: getCardState(item),
 									active: item.isSelected,
-								}" class="tr is-unselectable" @click="onCardClick($event, item, index)"
+								}" class="tr is-unselectable" :title="item.path"
+								tabindex="0" @click="onCardClick($event, item, index)" @keydown.enter.self.prevent="onCardClick($event, item, index)"
+								@keydown.space.self.prevent="handleCtrlClick(index)"
 								@contextmenu.prevent="openContextMenu($event, item)" @mousedown.stop="">
 								<div class="td is-flex is-flex-direction-column justify-content-center">
 									<!-- CheckBox Start -->
 									<b-field :class="{ show: isMobile || item.isSelected }"
 										class="checkbox-container is-flex mr-0 mb-0 is-flex-grow-1">
-										<b-checkbox v-model="item.isSelected" size="is-small" class="mr-0"
+										<b-checkbox v-model="item.isSelected" :aria-label="item.name" size="is-small" class="mr-0"
 											@update:model-value="handleCheckboxInput($event, index)"></b-checkbox>
 									</b-field>
 									<!-- CheckBox End -->
@@ -133,13 +135,6 @@ export default {
 			],
 		}
 	},
-
-	created() {
-		this.SELECT_BOX = 'selection'
-		this.PARENT_BOX = 'select-container'
-		this.SELECT_ITEM = '.tr-wrapper'
-		this.M_WIDTH = 768
-	},
 	computed: {
 		containerHeight() {
 			return this.isMobile ? 'mobile-list-height' : ''
@@ -150,6 +145,13 @@ export default {
 		order() {
 			return this.$store.state.order
 		},
+	},
+
+	created() {
+		this.SELECT_BOX = 'selection'
+		this.PARENT_BOX = 'select-container'
+		this.SELECT_ITEM = '.tbody .tr-wrapper'
+		this.M_WIDTH = 768
 	},
 	methods: {
 		onHeaderClick(header) {
