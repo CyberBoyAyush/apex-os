@@ -8,7 +8,7 @@ Built on <a href="https://github.com/ReCasaOS/CasaOS-UI">ReCasaOS/CasaOS-UI</a>,
 
 Apex OS changes the dashboard you open in your browser. Your existing CasaOS services handle sign-in, apps, disks, files and virtual machines. This repository contains the Vue 3 frontend; it requires a compatible CasaOS installation for live use.
 
-The screenshots use the local demo. On a real server, the cards, app list, available actions and metrics depend on installed modules, hardware and account permissions.
+The dashboard screenshots use the local demo. On a real server, the cards, app list, available actions and metrics depend on installed modules, hardware and account permissions.
 
 ## Layouts
 
@@ -64,7 +64,11 @@ Use **Aa** in the toolbar or **Settings → Display → Font** to choose Inter, 
 
 Hover over the face for a small swirl. Click it for the full-screen animation, then tap anywhere or press **Esc** to return. The animation respects reduced-motion preferences.
 
-<p align="center"><img src="docs/screenshots/face.webp" width="600" alt="Apex face in front of the full-screen wordmark"></p>
+The redesigned sign-in page uses the server's existing authentication settings. If you have a recovery code, select the link under **Login** to switch the password field to a code field.
+
+| Sign-in | Full-screen logo |
+| :---: | :---: |
+| ![Apex sign-in with the default wallpaper](docs/screenshots/login.webp) | ![Apex face in front of the full-screen wordmark](docs/screenshots/face.webp) |
 
 ## Run locally
 
