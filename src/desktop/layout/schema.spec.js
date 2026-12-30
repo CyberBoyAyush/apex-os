@@ -14,7 +14,7 @@ describe('the desktop layout of an account', () => {
 			taskbar: { pinned: [] },
 			start: { pinned: [] },
 			wallpaper: 'scene',
-			theme: 'aurora',
+			theme: 'apex',
 			seeded: false,
 			known: null,
 			panels: { thisBox: { show: true, parts: { cpu: true, gpu: true, ram: true, disks: true, drives: true, net: true, top: true } } },

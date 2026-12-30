@@ -17,7 +17,7 @@ const WATCH_ROWS = {
 	settings: { kind: 'item', label: 'Watched in Settings', action: 'link:monitors' },
 }
 // the desktop's looks by name (layout/schema.js THEMES)
-export const THEME_ROWS = [['aurora', 'Aurora'], ['dusk', 'Dusk'], ['daylight', 'Daylight']]
+export const THEME_ROWS = [['apex', 'Apex OS'], ['aurora', 'Aurora'], ['dusk', 'Dusk'], ['daylight', 'Daylight']]
 function themeRows(layout) {
 	return [
 		{ kind: 'head', label: 'Look' },
@@ -223,7 +223,7 @@ export function deskMenu(layout, catalog, { panel = true, owner = false } = {}) 
 	rows.splice(5, 0, ...themeRows(layout), { kind: 'rule' })
 	if (owner)
 		rows.splice(4, 0, { kind: 'item', label: 'Apps…', action: 'more:apps' })
-	if (layout.wallpaper === 'mine')
+	if (layout.theme !== 'apex' && layout.wallpaper === 'mine')
 		rows.push({ kind: 'item', label: 'Use the night scene', action: 'scene' })
 	// the panel is offered only to an account that reads the box's figures
 	if (panel) {

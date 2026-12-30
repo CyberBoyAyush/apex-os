@@ -68,7 +68,7 @@ describe('the menu of the desktop', () => {
 
 	it('offers the night scene back only to an account that chose its own wallpaper', () => {
 		expect(actions(deskMenu(layout, catalog))).not.toContain('scene')
-		expect(actions(deskMenu({ ...layout, wallpaper: 'mine' }, catalog))).toContain('scene')
+		expect(actions(deskMenu({ ...layout, theme: 'aurora', wallpaper: 'mine' }, catalog))).toContain('scene')
 	})
 
 	it('pins it to Start, or unpins it', () => {

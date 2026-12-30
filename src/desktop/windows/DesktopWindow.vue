@@ -83,6 +83,8 @@ export default {
 			return this.$t(REFUSALS[this.refused] || '{name} does not allow being shown inside another page.', { name: this.win.title })
 		},
 		box() {
+			if (this.phone)
+				return { left: '0px', top: '0px', width: '100%', height: '100%', zIndex: this.win.z }
 			if (this.win.max)
 				return { left: '0px', top: '0px', width: '100%', height: `calc(100% - ${TASKBAR}px)`, zIndex: this.win.z }
 			return { left: `${this.win.x}px`, top: `${this.win.y}px`, width: `${this.win.w}px`, height: `${this.win.h}px`, zIndex: this.win.z }

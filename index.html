@@ -30,7 +30,7 @@
 				: (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
 			var colour = theme === 'dark' ? '#1f2023' : '#ffffff'
 			var desk = (localStorage.getItem('recasaos.desktop.skin') || '').split('+')
-			var look = { aurora: ['dark', '#091222'], dusk: ['dark', '#181b2e'], daylight: ['light', '#ffffff'] }[desk[0]]
+			var look = { apex: ['dark', '#141416'], aurora: ['dark', '#091222'], dusk: ['dark', '#181b2e'], daylight: ['light', '#ffffff'] }[desk[0]]
 			if (look) {
 				if (desk[1] === 'contrast') {
 					look = ['dark', '#0e141d']

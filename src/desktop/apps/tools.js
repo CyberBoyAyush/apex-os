@@ -1,27 +1,27 @@
 // The dashboard's own tools, as desktop apps: the same gates as the Classic dashboard
 // (AppSection builtInsOf, TopBar), opened through the same functions it uses.
-import { aiAccessApplication, hasAIAccess, openAIAccess } from '@/components/AIAccess/entry'
-import { fleetApplication, hasFleet, openFleet } from '@/components/Fleet/entry'
-import { hasSecurity, openSecurity, securityApplication } from '@/components/Security/entry'
+import { hasAIAccess, openAIAccess } from '@/components/AIAccess/entry'
+import { hasFleet, openFleet } from '@/components/Fleet/entry'
+import { hasSecurity, openSecurity } from '@/components/Security/entry'
 import { withTimeout } from '@/components/VirtualMachines/entry'
 import { DEMO } from '@/demo.js'
 import { assetUrl } from '@/plugins/assetUrl'
 import { openPage } from '@/router/pageTabs'
 
 const TOOLS = [
-	{ id: 'files', page: 'files', title: 'Files', icon: () => assetUrl('/img/app/files.svg'), may: g => g.canReadModule('files') },
-	{ id: 'appstore', page: 'appstore', title: 'App Store', icon: () => assetUrl('/img/app/appstore.svg'), may: g => g.canWrite },
+	{ id: 'files', page: 'files', title: 'Files', icon: 'document-folder', may: g => g.canReadModule('files') },
+	{ id: 'appstore', page: 'appstore', title: 'App Store', icon: 'building-store', may: g => g.canWrite },
 	{ id: 'terminal', page: 'terminal', title: 'Terminal', glyph: 'console', may: g => g.canWrite && !DEMO }, // the public demo has no shell
-	{ id: 'logs', page: 'logs', title: 'Logs', icon: () => assetUrl('/img/app/logs.svg'), may: () => true }, // the page keeps its owner-only parts to itself
+	{ id: 'logs', page: 'logs', title: 'Logs', icon: 'document-text', may: () => true }, // the page keeps its owner-only parts to itself
 	{ id: 'storage', title: 'Storage', glyph: 'harddisk', may: g => g.canWrite }, // the management panel, as in Settings
 	{ id: 'monitor', title: 'Task Manager', glyph: 'chart-line', may: g => g.canReadModule('system') },
-	{ id: 'stats', page: 'stats', title: 'Statistics', icon: () => assetUrl('/img/app/stats.svg'), may: () => true }, // the page reads each source by its own right
-	{ id: 'vms', page: 'vms', title: 'Virtual Machines', icon: () => assetUrl('/img/app/vms.svg'), may: g => g.canReadModule('vm') },
+	{ id: 'stats', page: 'stats', title: 'Statistics', icon: 'data-bar-vertical-ascending', may: () => true }, // the page reads each source by its own right
+	{ id: 'vms', page: 'vms', title: 'Virtual Machines', icon: 'laptop', may: g => g.canReadModule('vm') },
 	{ id: 'backups', title: 'Backups', glyph: 'backup-restore', may: g => g.canWrite }, // the window Settings opens
 	// the owner's, and only where its service answered (findModules), as their Classic cards
-	{ id: 'fleet', title: 'Fleet', icon: () => fleetApplication().icon, may: (g, found) => g.canWrite && found.fleet },
-	{ id: 'security', title: 'Security', icon: () => securityApplication().icon, may: (g, found) => g.canWrite && found.security },
-	{ id: 'ai', title: 'AI access', icon: () => aiAccessApplication().icon, may: (g, found) => g.canWrite && found.ai },
+	{ id: 'fleet', title: 'Fleet', icon: 'building-multiple', may: (g, found) => g.canWrite && found.fleet },
+	{ id: 'security', title: 'Security', icon: 'shield-checkmark', may: (g, found) => g.canWrite && found.security },
+	{ id: 'ai', title: 'AI access', icon: 'bot-sparkle', may: (g, found) => g.canWrite && found.ai },
 ]
 
 // a module that has not answered by then is left out of this reading; the next one asks again
@@ -65,7 +65,7 @@ export function toolsFor(getters, found = {}) {
 	return TOOLS.filter(tool => tool.may(getters, found)).map(tool => ({
 		ref: `tool:${tool.id}`,
 		title: tool.title,
-		icon: tool.icon ? tool.icon() : '',
+		icon: tool.icon ? assetUrl(`/img/app/fluent/${tool.icon}.svg`) : '',
 		glyph: tool.glyph || '',
 		kind: 'tool',
 		status: 'running',

@@ -1,7 +1,7 @@
 <template>
 	<section :aria-label="$t('This box')" class="dk-box dk-glass" :class="{ 'is-stale': stats.stale }" @click.stop @contextmenu.stop>
 		<div class="dk-box-head">
-			<span class="dk-box-title">{{ $t('This box') }}</span>
+			<span class="dk-box-title">{{ $t('Overview') }}</span>
 			<button ref="customise" :aria-expanded="String(customizing)" :aria-label="$t('Customise this panel')" class="dk-box-btn dk-hover" type="button" @click="customizing = !customizing">
 				<svg aria-hidden="true" height="16" viewBox="0 0 24 24" width="16"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" /><circle cx="16" cy="7" fill="none" r="2" stroke="currentColor" stroke-width="1.8" /><circle cx="10" cy="17" fill="none" r="2" stroke="currentColor" stroke-width="1.8" /></svg>
 			</button>
@@ -238,16 +238,14 @@ export default {
 	z-index: 5;
 	width: 356px;
 	/* on a short screen the panel ends above the taskbar and scrolls */
-	max-height: calc(100% - 298px - 68px);
+	max-height: calc(100% - 298px - 74px);
 	overflow-y: auto;
 	box-sizing: border-box;
 	padding: 16px 20px 18px;
 	display: flex;
 	flex-direction: column;
-	gap: 14px;
-	border-radius: 16px;
-	background: rgb(var(--dk-panel) / 0.62);
-	box-shadow: none;
+	gap: 12px;
+	border-radius: 19px;
 }
 
 .dk-box.is-stale .dk-box-big,
@@ -265,8 +263,19 @@ export default {
 
 .dk-box-title {
 	flex: 1;
-	font-weight: 500;
-	font-size: 15px;
+	display: flex;
+	align-items: center;
+	gap: 9px;
+	font-weight: 650;
+	font-size: 16px;
+	letter-spacing: -0.035em;
+}
+.dk-box-title::before {
+	content: '';
+	background: var(--dk-accent);
+	width: 3px;
+	height: 15px;
+	border-radius: 4px;
 }
 
 .dk-box-btn {
@@ -387,7 +396,7 @@ export default {
 
 /* told apart by lightness as well as hue */
 .dk-ring-fill.is-ram {
-	stroke: #7fb7ff;
+	stroke: var(--dk-secondary);
 }
 
 .dk-ring-fill.is-disk {
@@ -401,7 +410,7 @@ export default {
 	align-items: center;
 	justify-content: center;
 	font-size: 19px;
-	font-weight: 500;
+	font-weight: 600;
 	font-variant-numeric: tabular-nums;
 }
 

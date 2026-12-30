@@ -32,7 +32,7 @@
 			</div>
 		</div>
 
-		<nav :aria-label="$t('Taskbar')" class="dk-phone-dock">
+		<nav v-if="dock.length && !windowOpen" :aria-label="$t('Taskbar')" class="dk-phone-dock">
 			<button v-for="app in dock" :key="app.ref" :aria-label="titleOf(app)" type="button" @click="$emit('open', app)"
 				@contextmenu.prevent="$emit('menu', app, { x: $event.clientX, y: $event.clientY })">
 				<AppTile :app="app" :size="58" />
@@ -75,6 +75,7 @@ export default {
 		layout: { type: Object, required: true },
 		catalog: { type: Object, required: true }, // ref → DesktopApp
 		badges: { type: Object, default: () => ({}) },
+		windowOpen: Boolean,
 		stats: { type: Object, required: true },
 		now: { type: Date, required: true },
 		running: { type: Number, default: 0 },
@@ -243,17 +244,17 @@ export default {
 }
 
 .dk-phone-time {
-	font-size: 76px;
-	font-weight: 300;
+	font-size: clamp(38px, 15vw, 76px);
+	font-weight: 450;
 	line-height: 1;
-	letter-spacing: -2px;
+	letter-spacing: -0.055em;
 	font-variant-numeric: tabular-nums;
 }
 
 .dk-phone-date {
 	margin-top: 8px;
 	font-size: 17px;
-	color: var(--dk-text-2);
+	color: var(--dk-on-wall);
 }
 
 .dk-phone-status {
@@ -286,7 +287,7 @@ export default {
 .dk-phone-stats {
 	text-shadow: none;
 	display: grid;
-	grid-template-columns: repeat(4, minmax(0, 1fr));
+	grid-template-columns: repeat(auto-fit, minmax(76px, 1fr));
 	gap: 8px;
 	margin-top: 16px;
 }
@@ -297,9 +298,10 @@ export default {
 }
 
 .dk-phone-stat {
-	padding: 10px 12px;
+	padding: 10px 9px;
 	border-radius: 14px;
-	background: rgb(var(--dk-panel) / 0.62);
+	background: var(--dk-glass);
+	backdrop-filter: var(--dk-blur);
 	border: 1px solid rgb(var(--dk-ink) / 0.1);
 }
 
@@ -311,7 +313,7 @@ export default {
 .dk-phone-stat-value {
 	margin-top: 3px;
 	font-size: 19px;
-	font-weight: 300;
+	font-weight: 550;
 	font-variant-numeric: tabular-nums;
 }
 
@@ -353,16 +355,19 @@ export default {
 
 .dk-phone-dock {
 	position: fixed;
-	left: 12px;
-	right: 12px;
-	bottom: 18px;
+	left: 50%;
+	transform: translateX(-50%);
+	width: max-content;
+	max-width: calc(100% - 24px);
+	bottom: max(14px, env(safe-area-inset-bottom));
 	z-index: 140; /* as the taskbar: above every window, however many were opened */
 	display: flex;
-	justify-content: space-around;
+	gap: clamp(8px, 3.4vw, 20px);
 	padding: 10px 12px;
-	border-radius: 28px;
-	background: rgb(var(--dk-panel) / 0.78);
-	backdrop-filter: blur(20px);
+	border-radius: 22px;
+	background: var(--dk-glass);
+	backdrop-filter: var(--dk-blur);
+	box-shadow: var(--dk-shadow-soft);
 	border: 1px solid rgb(var(--dk-ink) / 0.1);
 }
 
@@ -429,6 +434,15 @@ export default {
 
 .dk-phone-sheet-grid :deep(.dk-icon) {
 	width: 100%;
+}
+
+@media (max-width: 420px) {
+	.dk-phone-sheet-grid {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+	.dk-phone-sheet-grid :deep(.dk-icon-label) {
+		padding: 0;
+	}
 }
 
 @keyframes dk-sheet {

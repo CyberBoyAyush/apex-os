@@ -8,7 +8,7 @@ import { describe, expect, it, vi } from 'vitest'
 import i18n from '@/plugins/i18n'
 import StartMenu from './StartMenu.vue'
 
-vi.mock('@/assets/lang', () => ({ default: { en_us: { 'Files': 'Fichiers', 'Search the web for “{q}”': 'Search the web for “{q}”' } } }))
+vi.mock('@/assets/lang', () => ({ default: { en_us: { Files: 'Fichiers' } } }))
 
 const catalog = [
 	{ ref: 'jellyfin', title: 'Jellyfin', kind: 'app', icon: '/j.png' },
@@ -113,11 +113,13 @@ describe('the Start menu', () => {
 		wrapper.unmount()
 	})
 
-	it('offers a web search for what it cannot find, with the account\'s search engine', async () => {
-		const { wrapper } = start({ searchEngine: 'https://duckduckgo.com/?q=' })
+	it('keeps unmatched searches local when Enter is pressed', async () => {
+		const { wrapper } = start()
 		await wrapper.find('input').setValue('weather paris')
 		await wrapper.find('input').trigger('keydown', { key: 'Enter' })
-		expect(wrapper.emitted('web')[0]).toEqual(['https://duckduckgo.com/?q=weather%20paris'])
+		expect(wrapper.emitted('web')).toBeUndefined()
+		expect(wrapper.emitted('open')).toBeUndefined()
+		expect(wrapper.emitted('action')).toBeUndefined()
 		wrapper.unmount()
 	})
 
@@ -145,7 +147,7 @@ describe('the Start menu', () => {
 		wrapper.unmount()
 	})
 
-	it('says that Enter will search the web when nothing matches', async () => {
+	it('announces when nothing matches', async () => {
 		const { wrapper } = start()
 		await wrapper.find('input').setValue('zzzzzz')
 		expect(wrapper.find('.dk-start-nomatch').text()).not.toBe('')

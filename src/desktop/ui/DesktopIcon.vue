@@ -3,7 +3,7 @@
 		@click.stop="$emit('select')" @contextmenu.prevent.stop="menu" @dblclick.stop="$emit('open')">
 		<span v-if="folder" aria-hidden="true" class="dk-folder-tile">
 			<span v-for="mini in folderApps" :key="mini.ref" class="dk-mini">
-				<img v-if="mini.icon" alt="" draggable="false" :src="mini.icon">
+				<AppTile :app="mini" :size="18" />
 			</span>
 		</span>
 		<span v-else-if="app" class="dk-icon-tile">
@@ -237,13 +237,8 @@ export default {
 
 .dk-mini {
 	border-radius: 5px;
-	background: rgb(var(--dk-ink) / 0.2);
 	overflow: hidden;
-}
-
-.dk-mini img {
-	width: 100%;
-	height: 100%;
-	object-fit: contain;
+	display: grid;
+	place-items: center;
 }
 </style>

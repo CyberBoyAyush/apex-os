@@ -16,7 +16,7 @@ Open **Settings → Display → Dashboard style** or search Settings for `Dashbo
 
 - **New dashboard** puts CPU, memory, storage, networking, graphics and backups above system shortcuts. The **Needs attention** panel keeps alerts visible. Search filters your installed apps. You can also filter by running state or updates and sort the results.
 - **Classic dashboard** puts widgets beside the app grid.
-- **Desktop mode** opens tools in windows and adds a taskbar and Start menu.
+- **Desktop mode** opens tools in windows. Choose **Start → Look → Apex OS** to use your dashboard wallpaper with charcoal panels and orange accents. Start and Settings share the same font selection. Search stays local to apps and settings. New desktops pin Files, App Store, Virtual Machines and Statistics when your account has access. Existing desktops keep their pins, layout and selected look.
 
 | Classic dashboard | Desktop mode |
 | :---: | :---: |
@@ -92,10 +92,28 @@ pnpm build
 node mock/demo/check-build.mjs
 ```
 
-1. Confirm that the server runs a compatible [CasaOS Gateway](https://github.com/ReCasaOS/CasaOS-Gateway) and services. This fork started from [ReCasaOS UI 0.4.65](https://github.com/ReCasaOS/CasaOS-UI/tree/fdf603840e9f8b63f6591061fa3c09d07e4ee5d2). Earlier backends may lack APIs.
-2. Back up the active web root **outside** the served directory. Stage the contents of `build/sysroot/var/lib/casaos/www/` in a new directory on the same filesystem. Keep the demo build separate.
-3. Switch the gateway's web root to the staged files. The standard path is `/var/lib/casaos/www/`. Keep the existing gateway, port, authentication and service configuration. The production UI needs no Node process on the server.
-4. Refresh the browser, verify sign-in and open Files. To roll back, restore the saved web root and reload. Keep the gateway enabled at boot and its web root on persistent storage. A CasaOS update that replaces the frontend may require rebuilding and reapplying Apex.
+### Keep Apex separate from ReCasaOS updates
+
+[ReCasaOS v0.5.362](https://github.com/ReCasaOS/CasaOS-Install/blob/v0.5.362/release/components.env) uses [UI v0.4.367](https://github.com/ReCasaOS/CasaOS-UI/tree/fdf603840e9f8b63f6591061fa3c09d07e4ee5d2), the upstream commit behind Apex. Its Gateway v0.4.55 supports a separate web root. The updater can replace `/var/lib/casaos/www/` even when the upstream UI version stays the same.
+
+1. Wait for any update to finish. Check `systemctl cat casaos-gateway` and `casaos-gateway -h`. The example assumes `/usr/bin/casaos-gateway` with no existing arguments and support for `-w`. Preserve any site-specific arguments and other drop-ins.
+2. Copy only the contents of `build/sysroot/var/lib/casaos/www/` to a new root-owned directory such as `/opt/apex-os/releases/<commit>/www/`. Point `/opt/apex-os/current` at that release's `www` directory. Keep the stock UI and the backend configuration in place.
+3. Create `/etc/systemd/system/casaos-gateway.service.d/90-apex-ui.conf` with the following contents:
+
+```ini
+[Unit]
+RequiresMountsFor=/opt/apex-os
+
+[Service]
+ExecStart=
+ExecStart=/usr/bin/casaos-gateway -w /opt/apex-os/current
+```
+
+4. Run `sudo systemctl daemon-reload` and `sudo systemctl restart casaos-gateway`. This briefly disconnects the dashboard. Verify `systemctl is-enabled casaos-gateway`, reload the existing URL, sign in, and check Files and system statistics.
+
+**Rollback:** Move only `90-apex-ui.conf` out of the drop-in directory, reload systemd and restart the gateway. The default web root will serve the distribution's UI again.
+
+**Later upgrades:** The separate web root keeps Apex pinned when ReCasaOS refreshes its own UI. Check for changes to the upstream UI, APIs, module assets and gateway flags after each upgrade. A Git pull updates source only; build and deploy each new Apex release separately.
 
 For UI bugs, [open an Apex issue](https://github.com/CyberBoyAyush/apex-os/issues). Include the browser, viewport and steps to reproduce. Remove hostnames, tokens and private filenames from screenshots.
 

@@ -1,12 +1,13 @@
 <template>
 	<div :aria-label="$t('Start')" class="dk-start dk-glass dk-pop" aria-modal="true" role="dialog" @keydown="onKey">
 		<div class="dk-start-search">
+			<SearchIcon aria-hidden="true" :size="17" />
 			<label class="is-sr-only" for="dk-start-q">{{ $t('Search apps') }}</label>
 			<input id="dk-start-q" ref="query" v-model="query" autocomplete="off" :placeholder="$t('Search apps')" type="search">
 		</div>
 
 		<!-- always in place, so a change of its words is announced -->
-		<p aria-live="polite" class="dk-start-nomatch">{{ query.trim() && !results.length && !foundActions.length ? $t('No app or setting is called that. Enter searches the web.') : '' }}</p>
+		<p aria-live="polite" class="dk-start-nomatch">{{ query.trim() && !results.length && !foundActions.length ? $t('No app matches') : '' }}</p>
 		<template v-if="query.trim()">
 			<div class="dk-start-head">
 				<span>{{ $t('Results') }}</span>
@@ -19,10 +20,6 @@
 				<button v-for="item in foundActions" :key="item.action" class="dk-start-row dk-start-action dk-hover" type="button" @click="$emit('action', item.action)">
 					<span aria-hidden="true" class="dk-start-glyph"><b-icon :icon="item.glyph" size="is-small" /></span>
 					<span>{{ $t(item.label) }}</span>
-				</button>
-				<button class="dk-start-row dk-start-web dk-hover" type="button" @click="searchWeb">
-					<span aria-hidden="true" class="dk-start-glyph"><b-icon icon="magnify" size="is-small" /></span>
-					<span>{{ $t('Search the web for “{q}”', { q: query.trim() }) }}</span>
 				</button>
 			</div>
 		</template>
@@ -56,6 +53,14 @@
 					<option v-for="[value, label] in themes" :key="value" :value="value">{{ $t(label) }}</option>
 				</select>
 			</label>
+			<label class="dk-start-toggle">{{ $t('Font') }}
+				<select name="dk-font" :value="currentFont" @change="setFont($event.target.value)">
+					<option v-for="font in fonts" :key="font.id" :value="font.id">{{ font.name }}</option>
+				</select>
+			</label>
+			<button type="button" class="dk-wallpaper dk-hover" @click="$emit('action', 'wallpaper')">
+				<ImageIcon aria-hidden="true" :size="16" />{{ $t('Wallpaper') }}
+			</button>
 			<span class="dk-start-device-title">{{ $t('On this device') }}</span>
 			<label class="dk-start-toggle"><input :checked="look.biggerText" name="dk-bigger-text" type="checkbox" @change="setLook('biggerText', $event.target.checked)">{{ $t('Bigger text') }}</label>
 			<label class="dk-start-toggle"><input :checked="look.highContrast" name="dk-high-contrast" type="checkbox" @change="setLook('highContrast', $event.target.checked)">{{ $t('High contrast') }}</label>
@@ -97,6 +102,8 @@
 
 <script>
 // The Start menu: search, pinned apps, every app, the account.
+import { Image as ImageIcon, Search as SearchIcon } from 'lucide-vue-next'
+import { currentFont, fonts, setFont } from '@/mixins/app/fontPreference'
 import { search } from '../apps/search'
 import AppTile from './AppTile.vue'
 import { THEME_ROWS } from './menus'
@@ -111,7 +118,7 @@ const DESK_ACTIONS = [
 
 export default {
 	name: 'StartMenu',
-	components: { AppTile },
+	components: { AppTile, ImageIcon, SearchIcon },
 	props: {
 		catalog: { type: Array, required: true },
 		pinned: { type: Array, required: true }, // refs
@@ -119,15 +126,14 @@ export default {
 		// the desktop's own actions, found by their names too
 		actions: { type: Array, default: () => DESK_ACTIONS },
 		panel: { type: Boolean, default: true }, // the account sees the This box panel
-		searchEngine: { type: String, default: '' }, // the account's web search, as the dashboard's search bar
 		initialQuery: { type: String, default: '' }, // a letter typed on the desktop opened Start
 		look: { type: Object, default: () => ({ biggerText: false, highContrast: false, light: 'auto' }) }, // ui/look.js
-		theme: { type: String, default: 'aurora' }, // the account's look (layout.theme)
+		theme: { type: String, default: 'apex' }, // the account's look (layout.theme)
 		owner: { type: Boolean, default: false }, // may restart or shut down the box
 	},
-	emits: ['open', 'close', 'leave', 'menu', 'settings', 'action', 'web', 'look', 'theme', 'account', 'power', 'exportDesktop', 'importDesktop'],
+	emits: ['open', 'close', 'leave', 'menu', 'settings', 'action', 'look', 'theme', 'account', 'power', 'exportDesktop', 'importDesktop'],
 	data() {
-		return { query: this.initialQuery, themes: THEME_ROWS }
+		return { query: this.initialQuery, themes: THEME_ROWS, currentFont, fonts }
 	},
 	computed: {
 		byRef() {
@@ -168,10 +174,7 @@ export default {
 		setLook(key, value) {
 			this.$emit('look', { ...this.look, [key]: value })
 		},
-		searchWeb() {
-			const engine = this.searchEngine || 'https://duckduckgo.com/?q='
-			this.$emit('web', `${engine}${encodeURIComponent(this.query.trim())}`)
-		},
+		setFont,
 		titleOf(app) {
 			return app.title
 		},
@@ -199,8 +202,6 @@ export default {
 					this.$emit('open', this.results[0])
 				else if (this.foundActions.length)
 					this.$emit('action', this.foundActions[0].action)
-				else
-					this.searchWeb()
 			}
 		},
 	},
@@ -215,6 +216,7 @@ export default {
 	bottom: calc(var(--dk-bar-bottom) + var(--dk-bar-height) + 10px);
 	z-index: 150;
 	width: 600px;
+	height: 774px;
 	max-width: calc(100vw - 24px);
 	max-height: calc(100% - var(--dk-bar-bottom) - var(--dk-bar-height) - 24px);
 	display: flex;
@@ -228,17 +230,24 @@ export default {
 }
 
 .dk-start-search {
+	position: relative;
 	padding: 20px 20px 6px;
+}
+
+.dk-start-search svg {
+	position: absolute;
+	left: 35px;
+	top: 34px;
+	color: var(--dk-muted);
 }
 
 .dk-start-search input {
 	width: 100%;
 	box-sizing: border-box;
 	height: 44px;
-	padding: 0 16px;
-	border-radius: 22px;
-	border: 1px solid rgb(var(--dk-ink) / 0.16);
-	border-bottom: 2px solid var(--dk-accent);
+	padding: 0 16px 0 42px;
+	border-radius: 12px;
+	border: 1px solid var(--dk-edge);
 	background: rgb(var(--dk-well) / 0.55);
 	font-size: 14.5px;
 }
@@ -249,7 +258,17 @@ export default {
 
 .dk-start-head {
 	padding: 14px 24px 6px;
-	font-weight: 500;
+	font-weight: 650;
+	display: flex;
+	align-items: center;
+	gap: 9px;
+}
+.dk-start-head::before {
+	content: '';
+	width: 3px;
+	height: 14px;
+	border-radius: 3px;
+	background: var(--dk-accent);
 }
 
 .dk-start-pinned {
@@ -303,6 +322,9 @@ export default {
 	flex-direction: column;
 	gap: 2px;
 }
+.dk-start-results {
+	flex: 1 0 52px;
+}
 
 .dk-start-row {
 	display: flex;
@@ -326,9 +348,16 @@ export default {
 	color: var(--dk-text-2);
 }
 
-.dk-start-empty {
-	padding: 10px;
-	color: var(--dk-muted);
+.dk-start-device .dk-wallpaper {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	margin-left: auto;
+	background: var(--dk-accent-soft);
+	color: var(--dk-accent);
+	border: 0;
+	border-radius: 8px;
+	padding: 8px 12px;
 }
 
 .dk-start-device {
@@ -437,9 +466,9 @@ export default {
 	white-space: nowrap;
 }
 .dk-start-nomatch {
-	padding: 6px 10px 2px;
-	font-size: 12px;
-	opacity: .75;
+	padding: 12px 24px 0;
+	font-size: 14px;
+	color: var(--dk-secondary);
 }
 /* empty, it takes no room, but stays in the tree so a screen reader hears the next words */
 .dk-start-nomatch:empty {

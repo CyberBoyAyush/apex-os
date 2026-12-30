@@ -10,7 +10,7 @@ const THEME_COLOR = { light: '#ffffff', dark: '#1f2023' }
 // pages that are not the desktop: those it shows in a frame, or in a tab of their own.
 export const DESK_KEY = 'recasaos.desktop.skin'
 // the theme each look goes with, and its --casa-surface (_desk.scss) for the browser chrome
-const DESKS = { aurora: ['dark', '#091222'], dusk: ['dark', '#181b2e'], daylight: ['light', '#ffffff'] }
+const DESKS = { apex: ['dark', '#141416'], aurora: ['dark', '#091222'], dusk: ['dark', '#181b2e'], daylight: ['light', '#ffffff'] }
 
 // The preference lives in localStorage rather than in the user's server-side
 // settings: /login and /welcome render before any user exists, and the theme

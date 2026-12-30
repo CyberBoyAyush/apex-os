@@ -35,14 +35,14 @@ describe('the ground of an account, learned at sign-in', () => {
 
 	it('is Desktop mode\'s scene for an account on Desktop mode with the scene', async () => {
 		const s = store()
-		await learnGround(api({ system: { dashboard_style: 'desktop' }, desktop: { version: 1, wallpaper: 'scene' } }), s)
+		await learnGround(api({ system: { dashboard_style: 'desktop' }, desktop: { version: 1, theme: 'aurora', wallpaper: 'scene' } }), s)
 		expect(s.commit).toHaveBeenCalledWith('SET_DESKTOP_SCENE', true)
 	})
 
-	it('is the scene for a desktop never saved, as a new desktop starts on it', async () => {
+	it('keeps the dashboard wallpaper for a new Apex desktop', async () => {
 		const s = store()
 		await learnGround(api({ system: { dashboard_style: 'desktop' }, desktop: '' }), s)
-		expect(s.commit).toHaveBeenCalledWith('SET_DESKTOP_SCENE', true)
+		expect(s.commit).toHaveBeenCalledWith('SET_DESKTOP_SCENE', false)
 	})
 
 	it('is the wallpaper for a desktop on the account\'s own picture, and for any other dashboard', async () => {

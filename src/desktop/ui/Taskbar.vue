@@ -7,11 +7,11 @@
 		<div class="dk-bar-main">
 			<button :aria-expanded="String(startOpen)" :aria-label="$t('Start')" class="dk-start-btn dk-hover" :class="{ 'is-on': startOpen }"
 				type="button" @click.stop="$emit('toggleStart')">
-				<svg aria-hidden="true" height="22" viewBox="0 0 24 24" width="22"><path d="M3 11.2 12 4l9 7.2V20H3z" fill="var(--dk-accent, #F2B54A)" /><rect fill="var(--dk-ground)" height="3.4" rx=".6" width="3.6" x="7.5" y="12.5" /><rect fill="var(--dk-ground)" height="3.4" rx=".6" width="3.6" x="12.9" y="12.5" /></svg>
+				<LayoutGrid aria-hidden="true" :size="23" color="var(--dk-accent)" />
 			</button>
-			<button :aria-label="$t('Search')" class="dk-search-pill" type="button" @click.stop="$emit('search')">
+			<button v-if="showSearch" :aria-label="$t('Search apps')" class="dk-search-pill" type="button" @click.stop="$emit('search')">
 				<svg aria-hidden="true" height="15" viewBox="0 0 24 24" width="15"><circle cx="11" cy="11" fill="none" r="6.5" stroke="currentColor" stroke-width="2" /><path d="M16 16l4 4" stroke="currentColor" stroke-linecap="round" stroke-width="2" /></svg>
-				<span>{{ $t('Search') }}</span>
+				<span>{{ $t('Search apps') }}</span>
 			</button>
 			<div ref="tasks" class="dk-tasks" :class="{ 'is-crowded': crowded }">
 				<button v-for="task in tasks" :key="task.key" :aria-current="task.win && task.win.id === front ? 'true' : null" :aria-label="task.title" :aria-pressed="String(Boolean(task.win))"
@@ -25,6 +25,9 @@
 		</div>
 		<div class="dk-bar-side is-end">
 			<div class="dk-tray">
+				<button class="dk-settings dk-hover" :aria-label="$t('Settings')" :title="$t('Settings')" type="button" @click.stop="$emit('settings')">
+					<Settings aria-hidden="true" :size="18" />
+				</button>
 				<slot name="tray" />
 				<HealthDot v-if="health" :announce="!healthShownElsewhere" class="dk-tray-health" compact :health="health" />
 				<button v-if="stats && stats.available && stats.sample" :aria-label="$t('CPU {cpu}%, RAM {ram}%', { cpu, ram })"
@@ -44,28 +47,30 @@
 
 <script>
 // The taskbar: Start, search, pinned apps and open windows (a marker under each open one), tray.
+import { LayoutGrid, Settings } from 'lucide-vue-next'
 import AppTile from './AppTile.vue'
 import HealthDot from './HealthDot.vue'
 import MiniCalendar from './MiniCalendar.vue'
 
-// below this, a headline on the free side shows hardly a word
+// Hide the brand when the tray and pinned apps need its space.
 const LEAD_MIN = 140
 
 export default {
 	name: 'Taskbar',
-	components: { AppTile, HealthDot, MiniCalendar },
+	components: { AppTile, HealthDot, LayoutGrid, MiniCalendar, Settings },
 	props: {
 		pinned: { type: Array, required: true }, // DesktopApps
 		wm: { type: Object, required: true },
 		catalog: { type: Object, required: true }, // ref → DesktopApp
 		startOpen: { type: Boolean, default: false },
+		showSearch: { type: Boolean, default: true },
 		healthShownElsewhere: { type: Boolean, default: false }, // the This box panel says the box's health too: one of the two reads a change out
 		now: { type: Date, required: true },
 		stats: { type: Object, default: null },
 		health: { type: Object, default: null }, // stats/health.js: the dot in the tray // the stats source: CPU and RAM meters when it is available
 		locale: { type: String, default: () => (typeof navigator !== 'undefined' && navigator.language) || 'en-GB' },
 	},
-	emits: ['toggleStart', 'search', 'open', 'menu', 'openMonitor'],
+	emits: ['toggleStart', 'search', 'settings', 'open', 'menu', 'openMonitor'],
 	data() {
 		return { calendar: false, crowded: false, squeezed: false }
 	},
@@ -136,7 +141,6 @@ export default {
 			if (crowded !== this.crowded)
 				this.crowded = crowded
 			const lead = this.$refs.lead
-			// measured whether or not a headline is there yet: one that comes later finds the side already marked
 			const squeezed = Boolean(lead) && lead.clientWidth < LEAD_MIN
 			if (squeezed !== this.squeezed)
 				this.squeezed = squeezed
@@ -211,7 +215,7 @@ export default {
 	display: flex;
 }
 
-/* what DesktopRoot puts on the free side (the headlines): it gives way first, Start stays in the middle */
+/* The brand gives way first, Start stays in the middle. */
 .dk-bar-side.is-lead {
 	overflow: hidden;
 }
@@ -219,8 +223,24 @@ export default {
 	visibility: hidden;
 }
 /* a margin inside: a padding of the side would move the middle off centre */
-.dk-bar-side.is-lead > * {
-	margin-right: 12px;
+.dk-bar-side.is-lead :deep(.ember-brand) {
+	margin-left: 6px;
+	font: 700 17px/1 var(--casa-font);
+	color: var(--dk-text);
+	white-space: nowrap;
+}
+.dk-bar-side.is-lead :deep(.ember-brand img) {
+	width: 27px;
+	height: 38px;
+}
+.dk-settings {
+	display: grid;
+	place-items: center;
+	background: none;
+	border: 0;
+	border-radius: 9px;
+	width: 36px;
+	height: 36px;
 }
 @media (max-width: 900px) {
 	.dk-bar-side.is-lead > * {
@@ -301,7 +321,7 @@ export default {
 }
 
 .dk-search-pill {
-	width: 240px;
+	width: clamp(150px, 15vw, 220px);
 	height: 36px;
 	margin: 0 6px;
 	display: flex;
@@ -309,7 +329,8 @@ export default {
 	gap: 8px;
 	padding: 0 14px;
 	border: 1px solid rgb(var(--dk-ink) / 0.1);
-	border-radius: 18px;
+	border-radius: 11px;
+	white-space: nowrap;
 	background: rgb(var(--dk-well) / 0.45);
 	color: var(--dk-muted);
 	font-size: 13.5px;

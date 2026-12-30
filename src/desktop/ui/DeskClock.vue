@@ -1,7 +1,7 @@
 <template>
 	<div class="desk-clock">
 		<div class="desk-time">
-			{{ time }}
+			<template v-for="(part, i) in time" :key="i"><span :class="{ 'desk-period': part.type === 'dayPeriod' }">{{ part.value }}</span></template>
 		</div>
 		<div class="desk-date">
 			{{ date }}
@@ -26,7 +26,7 @@ export default {
 	},
 	computed: {
 		time() {
-			return new Intl.DateTimeFormat(this.locale, { hour: '2-digit', minute: '2-digit' }).format(this.now)
+			return new Intl.DateTimeFormat(this.locale, { hour: '2-digit', minute: '2-digit' }).formatToParts(this.now)
 		},
 		date() {
 			return new Intl.DateTimeFormat(this.locale, { weekday: 'long', day: 'numeric', month: 'long' }).format(this.now)
@@ -49,17 +49,24 @@ export default {
 }
 
 .desk-time {
-	font-size: 112px;
-	font-weight: 300;
+	font-size: clamp(66px, 6.5vw, 98px);
+	font-weight: 450;
 	line-height: 1;
-	letter-spacing: -3px;
+	letter-spacing: -0.065em;
 	font-variant-numeric: tabular-nums;
+}
+
+.desk-period {
+	font-size: 0.28em;
+	letter-spacing: -0.03em;
+	color: var(--dk-accent);
+	font-weight: 650;
 }
 
 .desk-date {
 	margin-top: 10px;
-	font-size: 20px;
-	color: var(--dk-text-2);
+	font-size: 18px;
+	color: var(--dk-on-wall);
 }
 
 .desk-status {

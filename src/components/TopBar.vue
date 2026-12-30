@@ -1,15 +1,6 @@
 <template>
 	<div class="navbar top-bar is-flex is-align-items-center _fixed-height">
-		<button class="ember-brand" type="button" aria-haspopup="dialog" @click="$refs.apex.showModal()">
-			<img src="/apex.svg" alt="" width="34" height="44">
-			Apex OS
-			<span v-if="$demo" class="demo-tag" :title="$t('Demo: nothing here is real, and nothing you do leaves this browser.')">Demo</span>
-		</button>
-		<dialog ref="apex" class="apex-stage" aria-label="Apex OS" @click="$refs.apex.close()">
-			<button type="button" :aria-label="$t('Close')" autofocus><X :size="24" /></button>
-			<div class="apex-lettering" aria-hidden="true"><span>AP</span><span>EX</span></div>
-			<img src="/apex.svg#mog" alt="Apex OS">
-		</dialog>
+		<ApexBrand />
 		<div class="navbar-brand ml-4 _fixed-height">
 			<b-dropdown :model-value="currentFont" :mobile-modal="false" :trigger-tabindex="-1"
 				class="navbar-item font-picker is-glass" position="is-bottom-left" aria-role="list" @update:model-value="setFont">
@@ -1180,6 +1171,7 @@ import { listMonitors } from '@/service/monitors'
 import { listRegistries } from '@/service/registries'
 import { readsAModule } from '@/store/confirmRole'
 import AccountPanel from './account/AccountPanel.vue'
+import ApexBrand from './ApexBrand.vue'
 import ApiWidgetEditor from './apiWidgets/ApiWidgetEditor.vue'
 import { exportWidget, readImport } from './apiWidgets/share'
 import DashboardStyleRow from './dashboard/DashboardStyleRow.vue'
@@ -1220,6 +1212,7 @@ export default {
 	name: 'TopBar',
 	components: {
 		AccountPanel,
+		ApexBrand,
 		CaseSensitive,
 		CircleUserRound,
 		Info,

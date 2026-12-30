@@ -1,6 +1,5 @@
 // Desktop mode's look (docs/desktop-mode/2026-12-06-design.md, "Look and additions"): one set of
 // tokens on .desktop-root, imported by DesktopRoot only, so Classic mode never loads it.
-// The Onest font is declared in assets/scss/common/_desk.scss: the windows outside .desktop-root use it too.
 
 // The dashboard's top bar gives way to the taskbar and Start, which open its account and settings
 // menus (DesktopRoot openAccount, openSettings): the bar is kept, unseen and let through by the
@@ -24,11 +23,18 @@ body:has(.desktop-root:not(.is-phone)) .top-bar {
 		visibility: visible;
 		pointer-events: auto;
 	}
+
+	// Only support warnings need to float above windows and the Start menu.
+	.os-support-badge.is-neutral {
+		visibility: hidden;
+		pointer-events: none;
+	}
 }
 
 // A phone has no taskbar nor Start: the bar stays, in the night's colours; the menus it opens are
 // the dashboard's own, drawn as the dashboard draws them.
 body:has(.desktop-root.is-phone) .top-bar {
+	--dashboard-bar: 2.75rem;
 	background: #060d1b;
 	border-bottom: 1px solid rgba(238, 241, 244, 0.08);
 
@@ -55,12 +61,12 @@ body:has(.desktop-root.is-phone[data-theme='daylight']) .top-bar {
 	}
 }
 
-// Three looks, one per value of the account's `theme` (layout/schema.js). The colours of every
+// One look per value of the account's `theme` (layout/schema.js). The colours of every
 // part come from here: a part names a role (panel, ink, well, accent), never a colour of its own.
 //   ink: what is drawn over a panel (text veils, hairlines, hovers), as "r g b" for rgb(… / alpha)
 //   panel: the glass of windows, menus and bars; well: a sunken area inside a panel
 .desktop-root {
-	// Aurora (the default): northern lights over near-black glass, a mint accent
+	// Aurora: northern lights over near-black glass, a mint accent
 	--dk-ink: 238 241 244;
 	--dk-panel: 9 18 34;
 	--dk-well: 3 9 20;
@@ -95,6 +101,27 @@ body:has(.desktop-root.is-phone[data-theme='daylight']) .top-bar {
 	--dk-bar-height: 50px;
 	--dk-bar-radius: 16px;
 	--dk-bar-border: 1px;
+
+	&[data-theme='apex'] {
+		--dk-ink: 255 246 232;
+		--dk-panel: 24 24 26;
+		--dk-well: 10 10 12;
+		--dk-ground: #141416;
+		--dk-text: var(--casa-text);
+		--dk-text-2: var(--casa-text-secondary);
+		--dk-secondary: var(--casa-text-hint);
+		--dk-muted: var(--casa-text-muted);
+		--dk-accent: var(--casa-accent);
+		--dk-accent-soft: var(--casa-primary-tint);
+		--dk-glass: var(--ember-glass);
+		--dk-edge: rgb(var(--dk-ink) / 10%);
+		--dk-shadow: inset 0 1px 0 #ffffff08, 0 22px 68px #0007;
+		--dk-shadow-soft: var(--ember-shadow);
+		--dk-blur: blur(26px) saturate(115%);
+		--dk-bar-inset: 12px;
+		--dk-bar-bottom: 8px;
+		--dk-bar-height: 52px;
+	}
 
 	&[data-theme='dusk'] {
 		// Dusk glass: a sunset over the hills, warm dark glass, the amber of the first desktop
@@ -168,12 +195,11 @@ body:has(.desktop-root.is-phone[data-theme='daylight']) .top-bar {
 		color: var(--dk-on-wall);
 	}
 
-	font-family: Onest, system-ui, sans-serif;
+	font-family: var(--casa-font);
 	color: var(--dk-text);
 	font-size: 14px;
 
-	button,
-	input {
+	:where(button, input, select) {
 		font: inherit;
 	}
 
@@ -204,6 +230,12 @@ body:has(.desktop-root.is-phone[data-theme='daylight']) .top-bar {
 		backdrop-filter: var(--dk-blur);
 		border: 1px solid var(--dk-edge);
 		box-shadow: var(--dk-shadow);
+	}
+
+	// Without chips or an app status the clock leaves more room on laptops.
+	&:not(:has(.desk-status, .weather-now, .dk-chip)) .dk-box {
+		top: 208px;
+		max-height: calc(100% - 208px - 74px);
 	}
 
 	.dk-pop {

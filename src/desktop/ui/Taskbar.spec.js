@@ -89,7 +89,8 @@ describe('the taskbar', () => {
 	})
 
 	it('names the search button even when its words are hidden on a narrow screen', () => {
-		expect(bar().wrapper.find('.dk-search-pill').attributes('aria-label')).toBe('Search')
+		expect(bar().wrapper.find('.dk-search-pill').attributes('aria-label')).toBe('Search apps')
+		expect(bar({ showSearch: false }).wrapper.find('.dk-search-pill').exists()).toBe(false)
 	})
 
 	it('keeps the tasks in a row of their own that scrolls, apart from Start, the search and the tray', () => {

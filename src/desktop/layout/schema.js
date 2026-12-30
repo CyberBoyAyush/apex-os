@@ -13,7 +13,9 @@
 export const LAYOUT_VERSION = 1
 export const OPEN_IN = ['window', 'tab', 'self']
 // the desktop's looks (desktop.scss, ui/scenes): the first is a new account's
-export const THEMES = ['aurora', 'dusk', 'daylight']
+export const THEMES = ['apex', 'aurora', 'dusk', 'daylight']
+// Apex always uses the dashboard wallpaper. Keep the saved scene choice for the other looks.
+export const usesScene = layout => layout.theme !== 'apex' && layout.wallpaper === 'scene'
 // the parts of the This box panel, all shown by default
 export const PANEL_PARTS = { cpu: true, gpu: true, ram: true, disks: true, drives: true, net: true, top: true }
 // the desktop's blocks a person may move (blocks.js): the clock, the API cards, the This box panel

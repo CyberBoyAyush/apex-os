@@ -60,8 +60,7 @@ function mountDesktop({ grid = [jellyfin, frigate], links = [], isAdmin = true, 
 		global: {
 			plugins: [Buefy, i18n],
 			provide: { homeShowFiles: vi.fn() },
-			// the dashboard's own notice cards are the Classic dashboard's to test; the widgets and the headlines read the box on their own (their specs)
-			stubs: { CoreService: true, DesktopWidgets: true, FeedTicker: true },
+			stubs: { CoreService: true, DesktopWidgets: true },
 			mocks: {
 				$openAPI: { appGrid: { getAppGrid: vi.fn(gridRead || (async () => {
 					if (gridFailing > 0) {
@@ -123,7 +122,7 @@ describe('the desktop', { timeout: 20000 }, () => {
 
 	// CasaOS#342: what the next load leaves out of the dashboard's wallpaper
 	it('says whether its drawn scene covers the dashboard\'s wallpaper', async () => {
-		const scene = mountDesktop()
+		const scene = mountDesktop({ saved: { ...emptyLayout(), theme: 'aurora' } })
 		await flushPromises()
 		expect(scene.store.commit).toHaveBeenCalledWith('SET_DESKTOP_SCENE', true)
 		const own = mountDesktop({ saved: { ...emptyLayout(), wallpaper: 'mine' } })
@@ -1136,7 +1135,7 @@ describe('the desktop', { timeout: 20000 }, () => {
 		wrapper.vm.width = 390
 		await settle()
 		wrapper.vm.openDeskMenu({ target: wrapper.vm.$refs.root, clientX: 10, clientY: 10 })
-		expect(wrapper.vm.menu.rows.map(row => row.label).filter(Boolean)).toEqual(['Look', 'Aurora', 'Dusk', 'Daylight', 'On this device', 'Bigger text', 'High contrast', 'Settings', 'Back to the dashboard'])
+		expect(wrapper.vm.menu.rows.map(row => row.label).filter(Boolean)).toEqual(['Look', 'Apex OS', 'Aurora', 'Dusk', 'Daylight', 'On this device', 'Bigger text', 'High contrast', 'Settings', 'Back to the dashboard'])
 		wrapper.vm.pick('theme:daylight')
 		await settle()
 		expect(wrapper.vm.layout.theme).toBe('daylight')

@@ -1,5 +1,5 @@
 import { setDesk } from '@/mixins/app/themePreference'
-import { emptyLayout, migrateLayout } from './layout/schema'
+import { emptyLayout, migrateLayout, usesScene } from './layout/schema'
 // What is under an account's home before its home is up (CasaOS#342): Desktop mode's drawn scene,
 // or the dashboard's wallpaper. Learned at sign-in, before the first frame of the home, so that
 // neither a first visit nor the first load after signing in shows the wallpaper for a moment
@@ -35,9 +35,8 @@ export async function learnGround(api, store, { wait = WAIT_MS } = {}) {
 		if (desktop?.data?.success !== 200 || late)
 			return
 		const raw = desktop.data.data
-		// a desktop never saved, or saved by a newer one, starts on the scene
 		const layout = raw === '' || raw == null ? emptyLayout() : migrateLayout(raw)
-		store.commit('SET_DESKTOP_SCENE', layout.wallpaper !== 'mine')
+		store.commit('SET_DESKTOP_SCENE', usesScene(layout))
 		// the sign-in may lead to another page than the home: it wears the look too
 		setDesk(layout.theme, readLook().highContrast)
 	})().catch(() => {})

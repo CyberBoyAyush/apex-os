@@ -1,8 +1,8 @@
 <template>
 	<div ref="root" class="desktop-root" :class="{ 'is-phone': isPhone, 'is-dragging': wm.dragging, 'is-big-text': look.biggerText, 'is-high-contrast': look.highContrast, 'is-light': isLight, 'is-own-wall': layout.wallpaper === 'mine' }" :data-theme="layout.theme" :style="accentStyle" @click="onClick" @contextmenu.prevent.stop="openDeskMenu" @pointerdown.capture="onPress" @keydown.esc="onEscape">
-		<NightScene v-if="layout.wallpaper === 'scene'" :theme="layout.theme" />
+		<NightScene v-if="onScene" :theme="layout.theme" />
 
-		<PhoneHome v-if="isPhone" ref="phone" :badges="badges" :catalog="byRef" :layout="layout" :locale="dateLocale" :now="now" :running="running" :stats="stats" :total="appCount"
+		<PhoneHome v-if="isPhone" ref="phone" :badges="badges" :catalog="byRef" :layout="layout" :locale="dateLocale" :now="now" :running="running" :stats="stats" :total="appCount" :window-open="wm.list.some(win => !win.min)"
 			@menu="(app, pos) => openAppMenu(app, pos, { where: 'phone' })" @open="openApp" />
 
 		<div v-if="!isPhone" :aria-label="$t('Clock')" class="dk-clock-place" role="group" :style="blockStyle('clock')" :tabindex="wide ? 0 : undefined"
@@ -40,15 +40,14 @@
 			</div>
 		</DesktopWindow>
 
-		<StartMenu v-if="startOpen && !isPhone" :catalog="catalog" :initial-query="startQuery" :panel="stats.available" :pinned="layout.start.pinned" :search-engine="$store.state.searchEngine || ''" :username="username"
-			:look="look" :theme="layout.theme" :owner="$store.getters.canWrite" @theme="theme => change({ ...layout, theme })" @account="openAccount" @power="openPowerMenu" @action="startAction" @export-desktop="exportDesktop" @import-desktop="importDesktop" @look="setLook" @click.stop @settings="openSettings" @web="url => { startOpen = false; openTab(url) }"
+		<StartMenu v-if="startOpen && !isPhone" :catalog="catalog" :initial-query="startQuery" :panel="stats.available" :pinned="layout.start.pinned" :username="username"
+			:look="look" :theme="layout.theme" :owner="$store.getters.canWrite" @theme="theme => change({ ...layout, theme })" @account="openAccount" @power="openPowerMenu" @action="startAction" @export-desktop="exportDesktop" @import-desktop="importDesktop" @look="setLook" @click.stop @settings="openSettings"
 			@close="startOpen = false" @leave="$emit('leave')" @menu="(app, pos) => openAppMenu(app, pos, { where: 'start' })" @open="app => { startOpen = false; openApp(app) }" />
 
-		<Taskbar v-if="!isPhone" :catalog="byRef" :health-shown-elsewhere="stats.available && layout.panels.thisBox.show && width > 1100" :locale="dateLocale" :now="now" :pinned="pinnedApps" :start-open="startOpen" :health="boxHealth" :stats="stats" :wm="wm" @open-monitor="openMonitor"
-			@menu="(app, pos) => openAppMenu(app, pos, { where: 'taskbar' })" @open="openApp" @search="openStart('')" @toggle-start="startOpen ? (startOpen = false) : openStart('')">
-			<!-- the footer's headlines (CasaOS#180), when the owner turned them on: the bar's free side -->
-			<template v-if="$store.getters.isAdmin" #lead>
-				<FeedTicker inline />
+		<Taskbar v-if="!isPhone" :catalog="byRef" :health-shown-elsewhere="stats.available && layout.panels.thisBox.show && width > 1100" :locale="dateLocale" :now="now" :pinned="pinnedApps" :start-open="startOpen" :health="boxHealth" :stats="stats" :wm="wm"
+			:show-search="$store.state.searchEngineSwitch !== false" @open-monitor="openMonitor" @settings="openSettings" @menu="(app, pos) => openAppMenu(app, pos, { where: 'taskbar' })" @open="openApp" @search="openStart('')" @toggle-start="startOpen ? (startOpen = false) : openStart('')">
+			<template #lead>
+				<ApexBrand />
 			</template>
 			<template #tray>
 				<NoticeBell v-if="notices" :notices="notices" :owner="$store.getters.canWrite" @alert-settings="openAlertSettings" @open="openNotice" />
@@ -65,6 +64,7 @@
 import escape from 'lodash/escape'
 import { defineAsyncComponent, markRaw } from 'vue'
 import { forgetAIAccess } from '@/components/AIAccess/entry'
+import ApexBrand from '@/components/ApexBrand.vue'
 import { driveLabel, saveDriveName, saveHiddenDrives } from '@/components/dashboard/shownDevices'
 import { forgetFleet } from '@/components/Fleet/entry'
 import { forgetSecurity } from '@/components/Security/entry'
@@ -87,7 +87,7 @@ import { openTool } from './apps/tools'
 import { BLOCK_SELECTORS, cellsUnder, onLastColumn, placeAt, placeStyle, RIGHT, shownPlace, WIDE } from './blocks'
 import { exportLayout, importLayout } from './layout/file'
 import { addToFolder, autoMove, fitToScreen, foldersOnScreen, gridRows, makeFolder, moveItem, packItems, pin, placed, placeItem, placeNew, removeFromFolder, removeItem, renameFolder, setOpenIn, sortItems, unpin } from './layout/ops'
-import { emptyLayout, pruneLayout } from './layout/schema'
+import { emptyLayout, pruneLayout, usesScene } from './layout/schema'
 import { seedLayout } from './layout/seed'
 import { createSaver, flushLayout, loadLayout, newerLayout, sameSave } from './layout/store'
 import { signedInAs } from './signedIn'
@@ -122,6 +122,7 @@ const ASK_BEGIN_WINDOW_MS = 5 * 60 * 1000 // how soon an update asked here begin
 export default {
 	name: 'DesktopRoot',
 	components: {
+		ApexBrand,
 		DeskClock,
 		DesktopGrid,
 		DesktopIcon,
@@ -135,7 +136,6 @@ export default {
 		PhoneHome: defineAsyncComponent(() => import('./ui/PhoneHome.vue')),
 		NoticeBell: defineAsyncComponent(() => import('./ui/NoticeBell.vue')),
 		DesktopWidgets: defineAsyncComponent(() => import('./ui/DesktopWidgets.vue')),
-		FeedTicker: defineAsyncComponent(() => import('@/components/FeedTicker.vue')),
 		CoreService: defineAsyncComponent(() => import('@/components/CoreService.vue')),
 		StartMenu: defineAsyncComponent(() => import('./ui/StartMenu.vue')),
 		FilesWindowBody: defineAsyncComponent(() => import('./ui/FilesWindowBody.vue')),
@@ -255,7 +255,7 @@ export default {
 		},
 		// whether the drawn scene covers the dashboard's wallpaper; null until the layout is read
 		onScene() {
-			return this.loaded ? this.layout.wallpaper === 'scene' : null
+			return this.loaded ? usesScene(this.layout) : null
 		},
 		username() {
 			return this.$store.state.user?.username || ''
@@ -326,8 +326,7 @@ export default {
 			return browser.split('-')[0].toLowerCase() === app.split('-')[0].toLowerCase() ? browser : app
 		},
 		accentStyle() {
-			// the accent read from a wallpaper is made to read on dark glass: Daylight keeps its own
-			return this.accent && this.layout.theme !== 'daylight' ? { '--dk-accent': this.accent, '--dk-accent-soft': `${this.accent}29` } : null
+			return this.accent && ['aurora', 'dusk'].includes(this.layout.theme) ? { '--dk-accent': this.accent, '--dk-accent-soft': `${this.accent}29` } : null
 		},
 		// icons a smaller screen would hide are shown on it: for display only, the account's layout keeps
 		// where the person put them
